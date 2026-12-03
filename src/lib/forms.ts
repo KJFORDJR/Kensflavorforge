@@ -26,6 +26,10 @@ export function wireForm(form: HTMLFormElement, msgs: FormMessages, onDone?: () 
     // A filled-in trap field means a bot: act like it worked and send nothing.
     if (data.get('botcheck')) { say(msgs.done); onDone?.(); return; }
 
+    // "redirect" is only for browsers posting without JavaScript (they follow it to our thank-you page).
+    // A background send must get the service's JSON answer instead, so leave it out here.
+    data.delete('redirect');
+
     const mode = form.dataset.mode === 'no-cors' ? 'no-cors' : 'cors';
     if (button) button.disabled = true;
     form.setAttribute('aria-busy', 'true');

@@ -1,0 +1,25 @@
+---
+// Where Web3Forms sends people after a ticket goes through without JavaScript (the form's "redirect"
+// field). With JavaScript on, the message shows on /contact itself and nobody sees this page.
+import Base from '../../layouts/Base.astro';
+import Notice from '../../components/Notice.astro';
+import { site } from '../../data/site';
+---
+<Base title="Ticket received" description="Your ticket made it to the kitchen." noindex>
+  <Notice
+    kicker={['Work With Me', 'Order received']}
+    title={['Order', 'Up']}
+    stamp="Received"
+    links={[
+      { href: '/recipes', kicker: '01 / Cook something', label: 'The Recipe File' },
+      { href: '/live', kicker: '02 / Pull up a stool', label: 'Live on Twitch' },
+      { href: '/', kicker: '03 / Back to the front', label: 'Home' },
+    ]}
+  >
+    <p>Got it. I'll get back to you.</p>
+    <p>
+      Need me sooner? Catch me on Twitch as{' '}
+      <a href={site.twitch.url} rel="noopener">{site.twitch.handle}</a>.
+    </p>
+  </Notice>
+</Base>

@@ -57,8 +57,9 @@ pressing the button shows "opens soon" and nothing is sent. Once connected, it s
 and shows a success message (or an error, keeping what was typed).
 
 **Work With Me** (`contactForm`) emails you each ticket. Replies go straight to the sender.
-- Web3Forms (free, no account): get an access key at web3forms.com, then
-  `action: 'https://api.web3forms.com/submit'`, `hidden: { access_key: 'YOUR_KEY' }`, `mode: 'cors'`.
+- Web3Forms (in use): leave `action` empty and set `WEB3FORMS_KEY` in `.env` (and in Vercel).
+  The page fills in the key, the sender name and a `redirect` to `/contact/sent`, so someone with
+  JavaScript off still lands on our own thank-you page. With JavaScript on, the message shows on /contact.
 - Formspree: `action: 'https://formspree.io/f/YOUR_ID'`, `mode: 'cors'`.
 
 **Sunday Supper Club** (`signupForm`) adds people to your mailing list.
@@ -69,6 +70,13 @@ and shows a success message (or an error, keeping what was typed).
 
 `mode: 'no-cors'` is for services that only redirect: the page can't read their answer, so it shows
 success once the request goes out. New subscribers get a confirmation email from the service.
+
+**Thank-you pages** (kept out of search results):
+- `/contact/sent`: where Web3Forms sends no-JavaScript submissions.
+- `/supper-club/confirmed`: in Buttondown, set the subscription confirmation redirect URL to
+  `https://kensflavorforge.com/supper-club/confirmed` so people land here after confirming.
+
+To remake the Buttondown icon and share card: `node scripts/make-brand-images.mjs` (writes into `brand/`).
 
 ## Deploy to Vercel
 1. Push the project to GitHub, then in Vercel: **Add New > Project** and import the repo.

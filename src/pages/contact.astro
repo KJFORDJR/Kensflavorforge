@@ -1,6 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site, contactForm } from '../data/site';
+import { WEB3FORMS_KEY } from 'astro:env/server';
+
+// With a Web3Forms key in the environment (and no other service set in site.ts), send through Web3Forms.
+const viaWeb3 = !contactForm.action && !!WEB3FORMS_KEY;
+const form = viaWeb3
+  ? {
+      action: 'https://api.web3forms.com/submit',
+      mode: 'cors' as const,
+      hidden: {
+        ...contactForm.hidden,
+        access_key: WEB3FORMS_KEY!,
+        from_name: site.name,
+        // Without JavaScript the browser posts straight to Web3Forms; send people back to our own page.
+        redirect: new URL('/contact/sent', Astro.site).href,
+      },
+    }
+  : contactForm;
 
 const orderTypes = [
   { value: 'Brand partnership', label: 'Brand partnership' },
@@ -36,11 +53,11 @@ const schema = {
       <div class="slip-shadow">
         <form
           class="slip"
-          action={contactForm.action || '#'}
+          action={form.action || '#'}
           method="post"
           data-order-form
-          data-connected={contactForm.action ? 'yes' : 'no'}
-          data-mode={contactForm.mode}
+          data-connected={form.action ? 'yes' : 'no'}
+          data-mode={form.mode}
         >
           <div class="slip__head mono">
             <span>Ken's Flavor Forge</span>
@@ -52,7 +69,7 @@ const schema = {
             <span class="mono">Table: You</span>
           </div>
 
-          {Object.entries(contactForm.hidden).map(([name, value]) => (
+          {Object.entries(form.hidden).map(([name, value]) => (
             <input type="hidden" name={name} value={value} />
           ))}
           <input type="hidden" name="subject" value="New Work With Me ticket" />

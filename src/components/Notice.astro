@@ -1,0 +1,87 @@
+---
+/**
+ * A short "done" page body: kicker, two-line title, a stamp, a few lines of text, and where to go next.
+ * Used by the thank-you pages people land on from the contact form and the Supper Club emails.
+ */
+interface Link { href: string; kicker: string; label: string }
+interface Props {
+  kicker: [string, string];
+  title: [string, string];
+  stamp: string;
+  links: Link[];
+}
+const { kicker, title, stamp, links } = Astro.props;
+---
+<section class="notice" aria-labelledby="notice-title">
+  <div class="wrap">
+    <p class="mono kicker"><span>{kicker[0]}</span><span>{kicker[1]}</span></p>
+    <div class="notice__body">
+      <h1 id="notice-title" class="display">{title[0]}<br /><span>{title[1]}</span></h1>
+      <span class="stamp stamp--ember notice__stamp" aria-hidden="true">{stamp}</span>
+    </div>
+    <div class="notice__text"><slot /></div>
+  </div>
+</section>
+
+<nav class="next" aria-label="Where to next">
+  <div class="wrap next__grid">
+    {links.map((l) => (
+      <a href={l.href} class="next__card">
+        <span class="mono">{l.kicker}</span>
+        <span class="display">{l.label}</span>
+      </a>
+    ))}
+  </div>
+</nav>
+
+<style>
+  .notice { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+    margin-bottom: clamp(1rem, 3vw, 1.75rem);
+  }
+  .notice__body { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2.5rem; }
+  h1 { font-size: var(--h-section); color: var(--bone); }
+  h1 span { color: var(--gold); }
+  .notice__stamp { font-size: clamp(1.1rem, 2.4vw, 1.6rem); padding: 0.5rem 0.9rem; transform: rotate(-8deg); }
+  .notice__text {
+    margin-top: 1.5rem;
+    max-width: 46ch;
+    font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+    color: var(--bone);
+    display: grid;
+    gap: 0.9rem;
+  }
+  .notice__text :global(a) { color: var(--gold); }
+
+  .next { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(3rem, 6vw, 4.5rem); }
+  .next__grid { display: grid; gap: 1rem; }
+  @media (min-width: 760px) { .next__grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } }
+  .next__card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border: var(--rule) solid var(--bone);
+    border-left-width: 12px;
+    color: var(--bone);
+    text-decoration: none;
+    transition: transform 0.08s ease;
+  }
+  .next__card .mono { font-size: 0.75rem; color: var(--bone-soft); }
+  .next__card .display { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 0.95; }
+  .next__card:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ember);
+  }
+  .next__card:hover .mono { color: var(--ink); }
+</style>

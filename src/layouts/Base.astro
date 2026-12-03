@@ -21,12 +21,14 @@ interface Props {
   /** Photo file in src/assets/images for link previews. Defaults to the sliced Wellington. */
   ogPhoto?: string;
   ogAlt?: string;
+  /** Keep the page out of search results (thank-you pages). */
+  noindex?: boolean;
 }
 const DEFAULT_OG = {
   file: 'beef-wellington-sliced.jpg',
   alt: 'Beef Wellington cut open on a cooling rack, showing a pink center inside mushroom duxelles and lattice-scored pastry',
 };
-const { title, description = site.description, bigLogo = false } = Astro.props;
+const { title, description = site.description, bigLogo = false, noindex = false } = Astro.props;
 // A page's own photo if it has one on disk, otherwise the Wellington (with the Wellington's alt text).
 const own = Astro.props.ogPhoto ? await loadImage(Astro.props.ogPhoto) : undefined;
 const ogSrc = own ?? (await loadImage(DEFAULT_OG.file));
@@ -51,6 +53,7 @@ const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#1c1612" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="preload" href={anton} as="font" type="font/woff2" crossorigin />

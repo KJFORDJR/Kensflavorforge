@@ -24,7 +24,10 @@ export const site = {
  */
 type FormService = { action: string; hidden: Record<string, string>; mode: 'cors' | 'no-cors' };
 
-/** Work With Me. Web3Forms: action 'https://api.web3forms.com/submit', hidden { access_key: '...' }. */
+/**
+ * Work With Me. Uses Web3Forms automatically when WEB3FORMS_KEY is set in .env / Vercel, so leave
+ * action empty for that. Fill these in only to use a different service (e.g. Formspree).
+ */
 export const contactForm: FormService = {
   action: '',
   hidden: {},
@@ -37,7 +40,7 @@ export const contactForm: FormService = {
  * Kit: action 'https://app.kit.com/forms/YOUR_FORM_ID/subscriptions', emailField 'email_address'.
  */
 export const signupForm: FormService & { emailField: string } = {
-  action: '',
+  action: 'https://buttondown.com/api/emails/embed-subscribe/merlinreturn',
   hidden: {},
   mode: 'no-cors',
   emailField: 'email',

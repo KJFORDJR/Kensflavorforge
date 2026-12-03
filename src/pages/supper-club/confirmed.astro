@@ -1,0 +1,23 @@
+---
+// Where Buttondown sends new subscribers after they click the link in the confirmation email.
+// Set it in Buttondown: the subscription confirmation redirect URL -> https://<your domain>/supper-club/confirmed
+import Base from '../../layouts/Base.astro';
+import Notice from '../../components/Notice.astro';
+---
+<Base title="You're in" description="Your seat at the Sunday Supper Club is confirmed." noindex>
+  <Notice
+    kicker={['Sunday Supper Club', 'Seat confirmed']}
+    title={["You're", 'In']}
+    stamp="Admit One"
+    links={[
+      { href: '/recipes', kicker: '01 / Cook something', label: 'The Recipe File' },
+      { href: '/recipes/forge-cookie', kicker: '02 / Start here', label: 'The Forge Cookie' },
+      { href: '/live', kicker: '03 / Pull up a stool', label: 'Live on Twitch' },
+    ]}
+  >
+    <p>Your seat is saved.</p>
+    <p>
+      One email on Sundays: what I cooked that week, the recipe in grams, and what I'd change next time.
+    </p>
+  </Notice>
+</Base>
