@@ -1,0 +1,94 @@
+---
+import Photo from '../Photo.astro';
+import { rack } from '../../data/site';
+const tilts = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -2, 3, -1];
+---
+<section class="rack" aria-labelledby="rack-title">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="tag">Sec. 02</span>
+      <h2 id="rack-title">Off the Rack</h2>
+      <p class="aside">Straight from the kitchen. Some go great, some teach me something.</p>
+    </header>
+
+    <ul class="wall">
+      {rack.map((p, i) => (
+        <li class="pola" style={`--tilt:${tilts[i % tilts.length]}deg`}>
+          <figure>
+            <Photo file={p.image} label={p.label} alt={p.alt} ratio="1 / 1" position={p.position} widths={[320, 480, 640]} sizes="(min-width: 860px) 320px, 45vw" />
+            <figcaption>{p.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .rack {
+    padding-block: clamp(3rem, 7vw, 6rem);
+    background-color: var(--iron-2);
+    /* visible grid lines, like a pegboard */
+    background-image:
+      linear-gradient(var(--iron-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--iron-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    border-top: var(--rule) solid var(--gold);
+  }
+  .rack .section-head { color: var(--bone); }
+  .rack .section-head h2 { color: var(--gold); }
+
+  .wall {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem);
+  }
+  @media (min-width: 860px) { .wall { grid-template-columns: repeat(3, 1fr); max-width: 1080px; margin-inline: auto; } }
+  .pola {
+    transform: rotate(var(--tilt));
+    transition: transform 0.15s ease;
+  }
+  .pola:hover { transform: rotate(0deg) scale(1.02); }
+  figure {
+    position: relative;
+    background: #f7f1e4;
+    padding: 0.75rem 0.75rem 0;
+    border: 1px solid #000;
+    box-shadow: 6px 6px 0 rgb(0 0 0 / 0.55);
+  }
+  /* strip of tape */
+  figure::before {
+    content: '';
+    position: absolute;
+    top: -0.8rem;
+    left: 50%;
+    width: 5.5rem;
+    height: 1.6rem;
+    transform: translateX(-50%) rotate(calc(var(--tilt) * -1.4));
+    background: rgb(245 184 41 / 0.72);
+    border-left: 2px dashed rgb(0 0 0 / 0.15);
+    border-right: 2px dashed rgb(0 0 0 / 0.15);
+  }
+  figcaption {
+    font-family: var(--f-hand);
+    font-weight: 600;
+    font-size: 1.65rem;
+    line-height: 1;
+    color: #24324f;
+    padding: 0.85rem 0.25rem 1.1rem;
+    text-align: center;
+  }
+  @media (max-width: 859px) {
+    /* odd one out sits centered under the 2-up grid */
+    .pola:last-child:nth-child(odd) { grid-column: 1 / -1; width: 50%; justify-self: center; }
+  }
+  @media (max-width: 560px) {
+    figure { padding: 0.45rem 0.45rem 0; box-shadow: 4px 4px 0 rgb(0 0 0 / 0.55); }
+    figure::before { width: 3.5rem; height: 1.1rem; top: -0.55rem; }
+    figcaption { font-size: 1.2rem; padding: 0.5rem 0.15rem 0.7rem; }
+    .wall :global(.ph__label) { font-size: 0.875rem; }
+    .wall :global(.ph__file) { font-size: 0.6875rem; word-break: break-all; }
+  }
+</style>

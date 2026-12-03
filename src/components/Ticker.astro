@@ -1,0 +1,48 @@
+---
+import { site } from '../data/site';
+const bits = [site.tagline, 'Recipes in grams', site.tagline, 'Live on Twitch: ' + site.twitch.handle, site.tagline, 'Fresh off the rack'];
+---
+<div class="ticker" role="marquee" aria-label={site.tagline}>
+  <div class="ticker__track" aria-hidden="true">
+    {[0, 1].map(() => (
+      <ul class="ticker__run">
+        {bits.map((b) => <li>{b}<span class="star">✦</span></li>)}
+      </ul>
+    ))}
+  </div>
+</div>
+
+<style>
+  .ticker {
+    background: var(--gold);
+    color: var(--ink);
+    border-bottom: var(--rule) solid var(--ink);
+    overflow: hidden;
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .ticker__track {
+    display: flex;
+    width: max-content;
+    animation: tick 38s linear infinite;
+  }
+  .ticker:hover .ticker__track { animation-play-state: paused; }
+  .ticker__run {
+    display: flex;
+    list-style: none;
+    padding: 0;
+  }
+  .ticker__run li {
+    white-space: nowrap;
+    padding: 0.5rem 0 0.5rem 1.5rem;
+    display: flex;
+    gap: 1.5rem;
+  }
+  .star { color: var(--ember-ink); }
+  @keyframes tick {
+    to { transform: translateX(-50%); }
+  }
+</style>

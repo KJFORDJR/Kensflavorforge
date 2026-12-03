@@ -1,0 +1,23 @@
+# Build output and dependencies
+node_modules/
+dist/
+.astro/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+.vercel/
+.vscode/
+
+# Master recipe notes: kept on this computer only (unpublished recipes, private notes).
+# Run scripts/convert-recipes.py locally to turn them into src/content/recipes.
+notes/
+
+# Raw stream frames (family in shot). The chosen photos are copied into src/assets/images.
+cookie_frames/
+
+# OS and logs
+.DS_Store
+Thumbs.db
+npm-debug.log*

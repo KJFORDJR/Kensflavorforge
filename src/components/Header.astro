@@ -1,0 +1,116 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import { site } from '../data/site';
+interface Props { big?: boolean }
+const { big = false } = Astro.props;
+const path = Astro.url.pathname;
+---
+<header class:list={['masthead', { 'masthead--big': big }]}>
+  <div class="wrap masthead__bar">
+    <span class="mono meta">Est. in a home kitchen</span>
+    <nav aria-label="Main">
+      <ul>
+        {site.nav.map((n) => (
+          <li>
+            <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
+              <span class="no">{n.no}</span>
+              {'short' in n && n.short
+                ? <><span class="full">{n.label}</span><span class="short">{n.short}</span></>
+                : n.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="wrap masthead__logo">
+    <a href="/" aria-label={`${site.name}, home`}>
+      <Image
+        src={logo}
+        alt={`${site.name} logo: crossed hammers and a chef's knife over a forge fire, with the line ${site.tagline}`}
+        widths={big ? [360, 592] : [240, 480]}
+        sizes={big ? '(min-width: 640px) 420px, 80vw' : '240px'}
+        loading="eager"
+        fetchpriority="high"
+        format="webp"
+        quality={82}
+      />
+    </a>
+  </div>
+</header>
+
+<style>
+  .masthead {
+    border-bottom: var(--rule) solid var(--gold);
+  }
+  .masthead__bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding-block: 0.75rem;
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  .meta { color: var(--bone-soft); }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    padding: 0;
+    border-left: var(--rule-thin) solid var(--iron-line);
+  }
+  nav a {
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+    padding: 0.5rem 0.85rem;
+    border-right: var(--rule-thin) solid var(--iron-line);
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--bone);
+  }
+  nav a .no { color: var(--ember); font-weight: 400; font-size: 0.75rem; }
+  nav a:hover, nav a[aria-current='page'] { background: var(--gold); color: var(--ink); }
+  nav a:hover .no, nav a[aria-current='page'] .no { color: var(--ember-ink); }
+
+  .masthead__logo { display: flex; justify-content: center; padding-block: 0.5rem; }
+  .masthead__logo img { width: 240px; }
+  .masthead--big .masthead__logo { padding-block: clamp(0.75rem, 2.5vw, 1.5rem); }
+  .masthead--big .masthead__logo img { width: min(420px, 80%); }
+
+  .short { display: none; }
+
+  /* Phones: all four links on one row, number above the label. */
+  @media (max-width: 599px) {
+    .masthead__bar { padding-block: 0; }
+    .meta { display: none; }
+    nav { width: 100%; }
+    nav ul {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-left: 0;
+      margin-inline: calc(var(--gutter) * -1);
+    }
+    nav li + li a { border-left: 0; }
+    nav li:last-child a { border-right: 0; }
+    nav a {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem;
+      min-height: 56px;
+      padding: 0.5rem 0.2rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+    .full { display: none; }
+    .short { display: inline; }
+  }
+</style>

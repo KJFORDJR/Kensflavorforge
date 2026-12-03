@@ -1,0 +1,380 @@
+---
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { site, schedule, scheduleZone } from '../data/site';
+import { clockRange, parseClock } from '../lib/schedule';
+
+const channel = site.twitch.handle.toLowerCase();
+const isPh = (s: string) => /^\[.*\]$/.test(s.trim());
+const hasTimes = schedule.some((s) => !isPh(s.day) && /^\d{1,2}:\d{2}$/.test(s.start));
+// Server copy shows Ken's own clock ("6 to 9 PM CET"); the browser swaps in the visitor's time zone.
+const slot = (s: (typeof schedule)[number]) => {
+  const a = parseClock(s.start);
+  if (!a) return s.start;
+  const b = parseClock(s.end);
+  return `${clockRange(a[0], a[1], b?.[0], b?.[1])} ${scheduleZone}`;
+};
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `Live | ${site.name}`,
+  about: { '@type': 'Person', name: 'Ken', sameAs: [site.twitch.url] },
+};
+---
+<Base
+  title="Live"
+  description={`Watch Ken cook and game live on Twitch as ${site.twitch.handle}, and see when the next stream is.`}
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(schema)} />
+
+  <section class="head" aria-labelledby="live-title">
+    <div class="wrap">
+      <p class="mono kicker"><span>Live</span><span>Twitch / {site.twitch.handle}</span></p>
+      <h1 id="live-title" class="display">Live<br /><span>On Twitch</span></h1>
+      <p class="intro">
+        Cooking and gaming, live as <strong>{site.twitch.handle}</strong>. Pull up a stool and ask
+        questions in chat while things cook.
+      </p>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Twitch stream">
+    <div class="wrap">
+      <div class="stage__grid" data-stage>
+        <div class="screen">
+          <div class="screen__poster" data-poster>
+            <Photo
+              file="live-poster.jpg"
+              label="Ken on stream"
+              alt=""
+              ratio="16 / 9"
+              position="50% 25%"
+              widths={[640, 960, 1280]}
+              sizes="(min-width: 1320px) 1200px, 92vw"
+              eager
+            />
+            <div class="screen__over">
+              <span class="stamp stamp--ember screen__stamp">Tune In</span>
+              <button class="btn btn--gold screen__play" type="button" data-play>
+                Load the stream <span aria-hidden="true">▶</span>
+              </button>
+              <p class="screen__note mono">Loads the Twitch player. Twitch sets its own cookies.</p>
+            </div>
+          </div>
+        </div>
+        <div class="chat" data-chat hidden></div>
+      </div>
+
+      <div class="stage__bar">
+        <p class="mono">Channel: <strong>{site.twitch.handle}</strong></p>
+        <div class="stage__links">
+          <a class="btn" href={site.twitch.url} rel="noopener">Open on Twitch <span aria-hidden="true">↗</span></a>
+          <a class="btn" href={`https://www.twitch.tv/popout/${channel}/chat`} rel="noopener">Open chat <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" id="schedule" aria-labelledby="board-title">
+    <div class="wrap">
+      <header class="section-head">
+        <span class="tag">Sec. 01</span>
+        <h2 id="board-title">The Shift Board</h2>
+        <p class="aside" data-tz-note>
+          {hasTimes ? `Times in ${scheduleZone}. Follow on Twitch to get pinged when I go live.` : 'Follow on Twitch to get pinged when I go live.'}
+        </p>
+      </header>
+
+      <div class="shifts" role="table" aria-label="Stream schedule">
+        <div class="shift shift--head mono" role="row">
+          <span role="columnheader">Day</span>
+          <span role="columnheader">Time</span>
+          <span role="columnheader">Station</span>
+          <span role="columnheader">On the board</span>
+        </div>
+        {schedule.map((s) => (
+          <div class="shift" role="row" data-day={s.day} data-start={s.start} data-end={s.end}>
+            <span role="cell" class:list={['shift__day display', { ph: isPh(s.day) }]} data-label="Day">{s.day}</span>
+            <span role="cell" class:list={['shift__time mono', { ph: isPh(s.start) }]} data-label="Time">
+              {isPh(s.start) ? s.start : slot(s)}
+            </span>
+            <span role="cell" class="shift__station" data-label="Station">
+              <span class:list={['tag mono', s.station === 'Gaming' ? 'tag--game' : 'tag--cook']}>{s.station}</span>
+            </span>
+            <span role="cell" class:list={['shift__what', { ph: isPh(s.what) }]} data-label="On the board">{s.what}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="next" aria-label="Off the stream">
+    <div class="wrap next__grid">
+      <a href="/recipes" class="next__card">
+        <span class="mono">01 / Cooked on stream?</span>
+        <span class="display">The Recipe File</span>
+      </a>
+      <a href="/#supper-club" class="next__card">
+        <span class="mono">02 / One email, Sundays</span>
+        <span class="display">Supper Club</span>
+      </a>
+      <a href="/contact" class="next__card">
+        <span class="mono">03 / Stream collab</span>
+        <span class="display">Work With Me</span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { site, scheduleZone } from '../data/site';
+  import { twitchParents, parentQuery } from '../lib/twitch';
+  import { clockRange } from '../lib/schedule';
+  const channel = site.twitch.handle.toLowerCase();
+  const parents = parentQuery(twitchParents(location.hostname));
+
+  // Click to load: the Twitch player only loads when someone asks for it.
+  const play = document.querySelector<HTMLButtonElement>('[data-play]');
+  const poster = document.querySelector<HTMLElement>('[data-poster]');
+  const chat = document.querySelector<HTMLElement>('[data-chat]');
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+  play?.addEventListener('click', () => {
+    const player = document.createElement('iframe');
+    player.src = `https://player.twitch.tv/?channel=${channel}&${parents}&autoplay=true`;
+    player.title = `${site.twitch.handle} live on Twitch`;
+    player.allowFullscreen = true;
+    player.setAttribute('allow', 'autoplay; fullscreen');
+    poster?.replaceWith(player);
+    player.focus();
+    // Chat sits beside the player on desktop and stacks under it below 900px (see CSS).
+    if (chat) {
+      const frame = document.createElement('iframe');
+      frame.src = `https://www.twitch.tv/embed/${channel}/chat?${parents}&darkpopout`;
+      frame.title = `${site.twitch.handle} Twitch chat`;
+      chat.append(frame);
+      chat.hidden = false;
+      stage?.classList.add('has-chat');
+    }
+  });
+
+  // Shift board: convert each slot from Ken's clock to the visitor's own time zone.
+  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const hm = (v?: string) => v?.match(/^(\d{1,2}):(\d{2})$/);
+  const inZone = (ms: number) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: scheduleZone, hourCycle: 'h23', weekday: 'long',
+      year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
+    }).formatToParts(new Date(ms));
+    const g = (t: string) => parts.find((p) => p.type === t)!.value;
+    return { y: +g('year'), mo: +g('month') - 1, d: +g('day'), h: +g('hour'), mi: +g('minute'), wd: g('weekday').toLowerCase() };
+  };
+  // A wall-clock time in scheduleZone, as a real moment.
+  const fromZone = (y: number, mo: number, d: number, h: number, mi: number) => {
+    const guess = Date.UTC(y, mo, d, h, mi);
+    const z = inZone(guess);
+    return guess - (Date.UTC(z.y, z.mo, z.d, z.h, z.mi) - guess);
+  };
+  const local = (ms: number) => { const d = new Date(ms); return [d.getHours(), d.getMinutes()] as const; };
+  let converted = 0;
+  try {
+    document.querySelectorAll<HTMLElement>('.shift[data-day]').forEach((row) => {
+      const day = (row.dataset.day ?? '').trim().toLowerCase();
+      const s = hm(row.dataset.start);
+      const e = hm(row.dataset.end);
+      if (!days.includes(day) || !s) return;
+      const today = inZone(Date.now());
+      for (let i = 0; i < 8; i++) {
+        const date = new Date(Date.UTC(today.y, today.mo, today.d + i));
+        const [y, mo, d] = [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()];
+        const start = fromZone(y, mo, d, +s[1], +s[2]);
+        if (inZone(start).wd !== day) continue;
+        const end = e ? fromZone(y, mo, d, +e[1], +e[2]) : start;
+        if (end < Date.now()) continue;
+        row.querySelector('.shift__day')!.textContent = new Date(start).toLocaleDateString(undefined, { weekday: 'long' });
+        const [h1, m1] = local(start);
+        const [h2, m2] = local(end);
+        row.querySelector('.shift__time')!.textContent = e ? clockRange(h1, m1, h2, m2) : clockRange(h1, m1);
+        converted++;
+        break;
+      }
+    });
+  } catch {
+    // Unknown zone in an old browser: keep the times as written.
+  }
+  const note = document.querySelector('[data-tz-note]');
+  if (converted && note) note.textContent = 'Times shown in your time zone. Follow on Twitch to get pinged when I go live.';
+</script>
+
+<style>
+  /* ---------- Head ---------- */
+  .head { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+    margin-bottom: clamp(1rem, 3vw, 1.75rem);
+  }
+  h1 { font-size: var(--h-section); color: var(--bone); }
+  h1 span { color: var(--gold); }
+  .intro {
+    margin-top: 1.25rem;
+    max-width: 44ch;
+    font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+    color: var(--bone);
+  }
+  .intro strong { color: var(--gold); }
+
+  /* ---------- Stage ---------- */
+  .stage { padding-bottom: clamp(3rem, 7vw, 5rem); }
+  .stage__grid { display: grid; gap: 1rem; }
+  @media (min-width: 900px) {
+    .stage__grid.has-chat { grid-template-columns: minmax(0, 1fr) 360px; }
+  }
+  .screen {
+    border: var(--rule) solid var(--gold);
+    padding: 6px;
+    background: var(--iron);
+  }
+  .screen :global(iframe) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #000;
+  }
+  .screen__poster { position: relative; }
+  .screen__poster :global(.photo) { max-height: 70vh; }
+  .screen__poster :global(img) { filter: grayscale(0.25) brightness(0.72); }
+  .screen__over {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: end;
+    justify-items: start;
+    gap: 0.85rem;
+    padding: clamp(0.75rem, 3vw, 2rem);
+    background: linear-gradient(to top, rgb(28 22 18 / 0.85), rgb(28 22 18 / 0) 55%);
+  }
+  .screen__stamp { font-size: clamp(1rem, 2vw, 1.4rem); padding: 0.45rem 0.9rem; transform: rotate(-4deg); background: rgb(28 22 18 / 0.7); }
+  .screen__play { font-size: clamp(0.9rem, 1.6vw, 1.05rem); padding-inline: 1.5rem; }
+  .screen__note { font-size: 0.75rem; color: var(--bone); background: rgb(28 22 18 / 0.75); padding: 0.25rem 0.5rem; }
+  .chat {
+    border: var(--rule) solid var(--bone);
+    background: var(--iron-2);
+  }
+  /* Stacked: a fixed height. Side by side: match the player's height. */
+  .chat :global(iframe) { display: block; width: 100%; height: 480px; border: 0; }
+  @media (min-width: 900px) {
+    /* Taken out of the flow so the player alone sets the row height and the frame never gaps. */
+    .chat { position: relative; }
+    .chat :global(iframe) { position: absolute; inset: 0; height: 100%; }
+  }
+
+  .stage__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: var(--rule-thin) solid var(--iron-line);
+  }
+  .stage__bar p { color: var(--bone-soft); font-size: 0.8125rem; }
+  .stage__bar strong { color: var(--gold); }
+  .stage__links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  @media (max-width: 520px) {
+    .screen__stamp { display: none; }
+    .screen__note { display: none; }
+  }
+
+  /* ---------- Shift board ---------- */
+  .board {
+    background: var(--iron-2);
+    border-top: var(--rule) solid var(--gold);
+    border-bottom: var(--rule) solid var(--gold);
+    padding-block: clamp(3rem, 7vw, 5.5rem);
+  }
+  .board .section-head { color: var(--bone); }
+  .board .section-head h2 { color: var(--gold); }
+  .shifts { border: var(--rule) solid var(--bone); }
+  .shift {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 2fr);
+    align-items: center;
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  .shift:last-child { border-bottom: 0; }
+  .shift > span { padding: 1rem 1.1rem; min-width: 0; overflow-wrap: anywhere; }
+  .shift > span + span { border-left: var(--rule-thin) solid var(--iron-line); align-self: stretch; display: flex; align-items: center; }
+  .shift--head {
+    background: var(--bone);
+    color: var(--ink);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .shift--head > span { padding-block: 0.6rem; }
+  .shift--head > span + span { border-left-color: rgb(28 22 18 / 0.3); }
+  .shift__day { font-size: clamp(1.6rem, 3vw, 2.4rem); color: var(--gold); line-height: 1; }
+  .shift__time { color: var(--bone); font-size: 1rem; font-weight: 700; }
+  .shift__what { color: var(--bone); font-size: 1.0625rem; }
+  .ph { color: var(--ph) !important; }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.3rem 0.55rem;
+    border: 2px solid currentColor;
+  }
+  .tag--cook { color: var(--gold); }
+  .tag--game { color: var(--ember); }
+
+  @media (max-width: 720px) {
+    .shift--head { display: none; }
+    .shift {
+      grid-template-columns: 1fr auto;
+      gap: 0.4rem 1rem;
+      padding: 1rem 1.1rem;
+    }
+    .shift > span { padding: 0; }
+    .shift > span + span { border-left: 0; }
+    .shift__day { grid-column: 1; }
+    .shift__station { grid-column: 2; grid-row: 1; justify-content: end; }
+    .shift__time { grid-column: 1 / -1; }
+    .shift__what { grid-column: 1 / -1; }
+  }
+
+  /* ---------- Next ---------- */
+  .next { padding-block: clamp(3rem, 6vw, 4.5rem); }
+  .next__grid { display: grid; gap: 1rem; }
+  @media (min-width: 760px) { .next__grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } }
+  .next__card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border: var(--rule) solid var(--bone);
+    border-left-width: 12px;
+    color: var(--bone);
+    text-decoration: none;
+    transition: transform 0.08s ease;
+  }
+  .next__card .mono { font-size: 0.75rem; color: var(--bone-soft); }
+  .next__card .display { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 0.95; }
+  .next__card:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ember);
+  }
+  .next__card:hover .mono { color: var(--ink); }
+</style>

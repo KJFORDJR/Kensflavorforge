@@ -1,0 +1,89 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__grid">
+      <div>
+        <p class="mono label">The Kitchen</p>
+        <ul>
+          <li><a href="/recipes">All recipes</a></li>
+          <li><a href="/recipes?type=mains">Mains</a></li>
+          <li><a href="/recipes?type=bakes">Bakes</a></li>
+          <li><a href="/recipes?type=sweets">Sweets</a></li>
+          <li><a href="/recipes?type=bread">Bread</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="mono label">The Cook</p>
+        <ul>
+          <li><a href="/about">About Ken</a></li>
+          <li><a href="/contact">Work with me</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="mono label">On Air</p>
+        <ul>
+          <li><a href={site.twitch.url} rel="noopener">Twitch: {site.twitch.handle}</a></li>
+          <li><a href="/live#schedule">Stream schedule</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="mono label">Mailing List</p>
+        <ul>
+          <li><a href="/#supper-club">Sunday Supper Club</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer__tag display" aria-hidden="true">Spice, Sear<br />&amp; Savor!</p>
+
+    <div class="footer__base mono">
+      <span>© {year} {site.name}</span>
+      <span>Cooked at home. Written down.</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 10px solid var(--ember);
+    padding-top: clamp(2rem, 5vw, 3.5rem);
+  }
+  .footer__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-top: var(--rule-thin) solid var(--iron-line);
+    border-left: var(--rule-thin) solid var(--iron-line);
+  }
+  .footer__grid > div {
+    padding: 1rem;
+    border-right: var(--rule-thin) solid var(--iron-line);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  @media (min-width: 800px) { .footer__grid { grid-template-columns: repeat(4, 1fr); } }
+  .label { color: var(--gold); margin-bottom: 0.6rem; }
+  ul { list-style: none; padding: 0; display: grid; gap: 0.1rem; }
+  .footer__grid a { display: inline-block; padding-block: 0.45rem; min-height: 44px; }
+  .footer__grid a { color: var(--bone); text-decoration: none; }
+  .footer__grid a:hover { color: var(--gold); text-decoration: underline; }
+  .footer__tag {
+    font-size: var(--h-footer);
+    max-width: 100%;
+    overflow-wrap: break-word;
+    color: var(--gold);
+    margin-block: clamp(1.5rem, 4vw, 3rem) 0.5rem;
+    line-height: 0.84;
+  }
+  .footer__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-top: var(--rule) solid var(--bone);
+    padding-block: 1rem 2rem;
+    color: var(--bone-soft);
+    font-size: 0.75rem;
+  }
+</style>

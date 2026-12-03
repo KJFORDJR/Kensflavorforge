@@ -1,0 +1,60 @@
+---
+import { site } from '../../data/site';
+---
+<section class="live" aria-labelledby="live-title">
+  <div class="wrap live__grid">
+    <div class="live__copy">
+      <span class="stamp stamp--ember live__stamp">● On Air</span>
+      <h2 id="live-title" class="display">Live on<br /><span>Twitch</span></h2>
+      <p>
+        Some nights it's a Wellington. Some nights it's a boss fight. Either way I'm live as{' '}
+        <strong>{site.twitch.handle}</strong>, answering questions while things cook.
+      </p>
+      <div class="live__btns">
+        <a class="btn btn--gold" href={site.twitch.url} rel="noopener">Watch on Twitch <span aria-hidden="true">↗</span></a>
+        <a class="btn" href="/live#schedule">Stream schedule</a>
+      </div>
+    </div>
+
+    <dl class="log mono" aria-label="Channel details">
+      <div><dt>Channel</dt><dd>{site.twitch.handle}</dd></div>
+      <div><dt>On the menu</dt><dd>Cooking + gaming</dd></div>
+      <div><dt>Chat</dt><dd>Ask anything. Really.</dd></div>
+      <div><dt>Schedule</dt><dd><a href="/live#schedule">See the board →</a></dd></div>
+    </dl>
+  </div>
+</section>
+
+<style>
+  .live {
+    padding-block: clamp(3rem, 7vw, 6rem);
+    border-top: var(--rule) solid var(--ember);
+  }
+  .live__grid { display: grid; gap: clamp(2rem, 5vw, 4rem); }
+  @media (min-width: 900px) { .live__grid { grid-template-columns: 1.3fr 1fr; align-items: center; } }
+  .live__stamp { font-size: 1.125rem; padding: 0.45rem 0.8rem; margin-bottom: 1.25rem; }
+  h2 { font-size: var(--h-section); color: var(--bone); margin-bottom: 1.25rem; }
+  h2 span { color: var(--gold); }
+  p { max-width: 48ch; margin-bottom: 1.75rem; }
+  strong { color: var(--gold); font-weight: 700; }
+  .live__btns { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+  .log {
+    border: var(--rule) solid var(--bone);
+    font-size: 0.8125rem;
+  }
+  .log div {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  .log div:last-child { border-bottom: 0; }
+  .log dt {
+    padding: 0.9rem 0.9rem;
+    color: var(--bone-soft);
+    border-right: var(--rule-thin) solid var(--iron-line);
+  }
+  .log dd { padding: 0.9rem 0.9rem; color: var(--bone); font-weight: 700; }
+  .log a { color: var(--gold); display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; }
+  @media (max-width: 420px) { .log div { grid-template-columns: 7rem 1fr; } }
+</style>

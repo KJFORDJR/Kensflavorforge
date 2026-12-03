@@ -1,0 +1,358 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, contactForm } from '../data/site';
+
+const orderTypes = [
+  { value: 'Brand partnership', label: 'Brand partnership' },
+  { value: 'Stream collab', label: 'Stream collab' },
+  { value: 'Recipe question', label: 'Recipe question' },
+  { value: 'Something else', label: 'Something else' },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: `Work With Me | ${site.name}`,
+};
+---
+<Base
+  title="Work With Me"
+  description="Brand partnerships, stream collabs and recipe questions for Ken's Flavor Forge. Fill out the ticket."
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(schema)} />
+
+  <section class="head" aria-labelledby="contact-title">
+    <div class="wrap">
+      <p class="mono kicker"><span>Work With Me</span><span>Order desk</span></p>
+      <h1 id="contact-title" class="display">Work<br /><span>With Me</span></h1>
+      <p class="intro">
+        Brand, stream or a question about a recipe: put it on a ticket. Short is fine.
+      </p>
+    </div>
+  </section>
+
+  <section class="desk" aria-label="Contact form">
+    <div class="wrap desk__grid">
+      <div class="slip-shadow">
+        <form
+          class="slip"
+          action={contactForm.action || '#'}
+          method="post"
+          data-order-form
+          data-connected={contactForm.action ? 'yes' : 'no'}
+          data-mode={contactForm.mode}
+        >
+          <div class="slip__head mono">
+            <span>Ken's Flavor Forge</span>
+            <span>Order ticket</span>
+          </div>
+          <div class="slip__no">
+            <span class="mono">Ticket No.</span>
+            <span class="slip__blank" aria-hidden="true"></span>
+            <span class="mono">Table: You</span>
+          </div>
+
+          {Object.entries(contactForm.hidden).map(([name, value]) => (
+            <input type="hidden" name={name} value={value} />
+          ))}
+          <input type="hidden" name="subject" value="New Work With Me ticket" />
+
+          <div class="field">
+            <label for="f-name" class="mono">Name</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="f-email" class="mono">Email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="f-from" class="mono">Brand or channel <span class="opt">(optional)</span></label>
+            <input id="f-from" name="from" type="text" autocomplete="organization" />
+          </div>
+
+          <fieldset class="field">
+            <legend class="mono">Order</legend>
+            <div class="chips">
+              {orderTypes.map((t, i) => (
+                <label class="chip">
+                  <input type="radio" name="order" value={t.value} required checked={i === 0} />
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="f-msg" class="mono">The details</label>
+            <textarea id="f-msg" name="message" rows="7" required></textarea>
+          </div>
+
+          <!-- Spam trap: people never see this field, bots fill it in. -->
+          <div class="trap" aria-hidden="true">
+            <label for="f-bot">Leave this empty</label>
+            <input id="f-bot" name="botcheck" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="slip__foot">
+            <button class="btn btn--gold" type="submit">Send it to the kitchen <span aria-hidden="true">→</span></button>
+            <p class="slip__msg mono" role="status" aria-live="polite"></p>
+          </div>
+          <span class="stamp slip__stamp" aria-hidden="true">Order<br />Up</span>
+        </form>
+      </div>
+
+      <aside class="side">
+        <h2 class="display">Good tickets have</h2>
+        <ol class="side__list">
+          <li><span class="mono">01</span> Who you are, with a link to your thing.</li>
+          <li><span class="mono">02</span> What you have in mind.</li>
+          <li><span class="mono">03</span> When you need it.</li>
+        </ol>
+
+        <h2 class="display">Other ways in</h2>
+        <ul class="side__ways">
+          <li>
+            <a href={site.twitch.url} rel="noopener">
+              <span class="mono">Twitch chat</span>
+              <span class="display">{site.twitch.handle}</span>
+            </a>
+          </li>
+          <li>
+            <a href="/#supper-club">
+              <span class="mono">Sunday email</span>
+              <span class="display">Supper Club</span>
+            </a>
+          </li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { wireForm } from '../lib/forms';
+  const form = document.querySelector<HTMLFormElement>('[data-order-form]');
+  if (form) {
+    wireForm(
+      form,
+      {
+        soon: 'The order desk opens soon. For now, catch me on Twitch.',
+        sending: 'Sending...',
+        done: "Got it. I'll get back to you.",
+        failed: "That didn't go through. Try again, or find me on Twitch.",
+      },
+      () => form.classList.add('is-sent'),
+    );
+  }
+</script>
+
+<style>
+  /* ---------- Head ---------- */
+  .head { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+    margin-bottom: clamp(1rem, 3vw, 1.75rem);
+  }
+  h1 { font-size: var(--h-section); color: var(--bone); }
+  h1 span { color: var(--gold); }
+  .intro {
+    margin-top: 1.25rem;
+    max-width: 40ch;
+    font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+    color: var(--bone);
+  }
+
+  /* ---------- Desk ---------- */
+  .desk { padding-block: 1rem clamp(3.5rem, 8vw, 6rem); }
+  .desk__grid { display: grid; gap: clamp(2.5rem, 6vw, 4rem); }
+  @media (min-width: 960px) {
+    .desk__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+    .side { position: sticky; top: 1.5rem; }
+  }
+
+  /* ---------- The ticket ---------- */
+  .slip-shadow { filter: drop-shadow(10px 10px 0 rgb(0 0 0 / 0.6)); }
+  .slip {
+    --z: 10px;
+    position: relative;
+    background: #f7f1e4;
+    color: var(--ink);
+    padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1.25rem, 4vw, 2.5rem) calc(clamp(1.5rem, 4vw, 2.5rem) + var(--z));
+    display: grid;
+    gap: 1.4rem;
+    /* torn bottom edge */
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+  }
+  .slip__head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-top: var(--rule) solid var(--ink);
+    border-bottom: 2px dashed var(--ink);
+    padding-block: 0.6rem;
+  }
+  .slip__no {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+  }
+  .slip__blank { flex: 1; border-bottom: 2px solid var(--ink); min-width: 3rem; }
+
+  .field { display: grid; gap: 0.35rem; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .field label, .field legend {
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0;
+  }
+  .field legend { margin-bottom: 0.6rem; }
+  .opt { text-transform: none; letter-spacing: 0; color: var(--ink-soft); }
+  .field input[type='text'], .field input[type='email'] {
+    font: inherit;
+    font-size: 1.0625rem;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid var(--ink);
+    border-radius: 0;
+    padding: 0.5rem 0.1rem;
+    min-height: 44px;
+    width: 100%;
+  }
+  textarea {
+    font: inherit;
+    font-size: 1.0625rem;
+    color: var(--ink);
+    width: 100%;
+    resize: vertical;
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    padding: 0 0.75rem;
+    line-height: 1.75rem;
+    background:
+      repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), rgb(28 22 18 / 0.22) calc(1.75rem - 1px) 1.75rem)
+      0 0 / 100% 1.75rem local,
+      transparent;
+  }
+  .field input:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--ember-ink);
+    outline-offset: 3px;
+  }
+
+  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .chip { position: relative; display: block; }
+  .chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .chip span {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid var(--ink);
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    line-height: 1.25;
+  }
+  .chip span::before {
+    content: '';
+    flex: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid currentColor;
+  }
+  .chip input:checked + span { background: var(--ink); color: var(--gold); }
+  .chip input:checked + span::before { background: currentColor; box-shadow: inset 0 0 0 2px var(--ink); }
+  .chip input:focus-visible + span { outline: 3px solid var(--ember-ink); outline-offset: 3px; }
+  .chip:hover span { background: rgb(28 22 18 / 0.08); }
+  .chip:hover input:checked + span { background: var(--ink); }
+
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  .slip__foot {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    border-top: 2px dashed var(--ink);
+    padding-top: 1.25rem;
+  }
+  .slip__foot .btn { border-color: var(--ink); }
+  .slip__msg { font-size: 0.875rem; min-height: 1.4em; }
+
+  .slip__stamp {
+    position: absolute;
+    right: clamp(1.25rem, 5vw, 3.5rem);
+    top: clamp(4.5rem, 9vw, 5.5rem);
+    background: #f7f1e4;
+    color: var(--ember-ink);
+    border-color: var(--ember-ink);
+    font-size: 1.1rem;
+    transform: rotate(-8deg) scale(1.6);
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    pointer-events: none;
+  }
+  .slip.is-sent .slip__stamp { opacity: 1; transform: rotate(-8deg) scale(1); }
+  @media (prefers-reduced-motion: reduce) { .slip__stamp { transition: none; } }
+
+  @media (max-width: 420px) {
+    .chips { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Side ---------- */
+  .side { display: grid; gap: 1.25rem; align-content: start; }
+  .side h2 {
+    font-size: var(--h-sub);
+    color: var(--gold);
+    border-bottom: var(--rule) solid var(--gold);
+    padding-bottom: 0.4rem;
+  }
+  .side h2:not(:first-child) { margin-top: 1.5rem; }
+  .side__list { list-style: none; padding: 0; margin: 0; display: grid; }
+  .side__list li {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 0.5rem;
+    padding-block: 0.85rem;
+    border-bottom: 1px solid var(--iron-line);
+    color: var(--bone);
+    font-size: 1.0625rem;
+  }
+  .side__list .mono { color: var(--ember); padding-top: 0.15rem; }
+
+  .side__ways { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+  .side__ways a {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.9rem 1.1rem;
+    border: var(--rule) solid var(--bone);
+    border-left-width: 12px;
+    color: var(--bone);
+    text-decoration: none;
+    transition: transform 0.08s ease;
+  }
+  .side__ways .mono { font-size: 0.75rem; color: var(--bone-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  .side__ways .display { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1; overflow-wrap: anywhere; }
+  .side__ways a:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ember);
+  }
+  .side__ways a:hover .mono { color: var(--ink); }
+</style>

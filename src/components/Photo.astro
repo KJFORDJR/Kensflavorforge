@@ -1,0 +1,86 @@
+---
+/**
+ * Shows src/assets/images/<file>, resized and converted to WebP by Astro.
+ * If the file isn't there yet, shows a gray block labeled with the dish name.
+ */
+import { Image } from 'astro:assets';
+import { loadImage } from '../lib/images';
+
+interface Props {
+  file: string;
+  label: string;
+  alt: string;
+  ratio?: string;      // CSS aspect-ratio, e.g. "4 / 3"
+  position?: string;   // CSS object-position, to choose the crop
+  widths?: number[];
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+}
+const {
+  file, label, alt,
+  ratio = '4 / 3',
+  position = '50% 50%',
+  widths = [400, 800],
+  sizes = '(min-width: 800px) 400px, 100vw',
+  eager = false,
+  class: cls,
+} = Astro.props;
+
+const src = await loadImage(file);
+// never ask for sizes bigger than the original
+const usable = src ? [...new Set(widths.map((w) => Math.min(w, src.width)))] : [];
+---
+{src ? (
+  <Image
+    class:list={['photo', cls]}
+    src={src}
+    alt={alt}
+    widths={usable}
+    sizes={sizes}
+    format="webp"
+    quality={78}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : 'auto'}
+    style={`aspect-ratio:${ratio};object-position:${position}`}
+  />
+) : (
+  <div class:list={['photo', 'ph', cls]} style={`aspect-ratio:${ratio}`} role="img" aria-label={`Photo coming soon: ${alt}`}>
+    <span class="ph__label">{label}</span>
+    <span class="ph__file">src/assets/images/{file}</span>
+  </div>
+)}
+
+<style>
+  .photo {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    display: block;
+  }
+  .ph {
+    position: relative;
+    display: grid;
+    place-content: center;
+    gap: 0.4rem;
+    text-align: center;
+    padding: 0.75rem;
+    background-color: var(--ph);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgb(0 0 0 / 0.06) 14px 15px);
+    color: #1c1612;
+    overflow: hidden;
+  }
+  .ph__label {
+    font-family: var(--f-display);
+    text-transform: uppercase;
+    font-size: clamp(1rem, 3.2vw, 1.75rem);
+    line-height: 1;
+  }
+  .ph__file {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+    word-break: break-all;
+  }
+</style>

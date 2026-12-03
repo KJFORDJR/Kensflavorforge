@@ -1,0 +1,75 @@
+---
+import Photo from '../Photo.astro';
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero__frame">
+      <Photo
+        file="beef-wellington-sliced.jpg"
+        label="Beef Wellington"
+        alt="Beef Wellington cut open on a cooling rack, showing a pink center inside mushroom duxelles and lattice-scored pastry"
+        ratio="16 / 9"
+        position="40% 30%"
+        widths={[640, 1050]}
+        sizes="(min-width: 1320px) 1200px, 92vw"
+        eager
+      />
+      <span class="stamp stamp--gold hero__stamp">No. 01<br />House Main</span>
+    </div>
+
+    <div class="hero__copy">
+      <h1 id="hero-title" class="display">Serious<br />home cooking.</h1>
+      <div class="hero__side">
+        <p>
+          I'm Ken. I cook, I stream, I write it all down. Everything here is tested in my own
+          kitchen and measured in grams.
+        </p>
+        <a class="btn btn--gold" href="/recipes/beef-wellington">Start with the Wellington <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { padding-block: clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem); }
+  .hero__frame {
+    position: relative;
+    border: var(--rule) solid var(--gold);
+    padding: 6px;
+    background: var(--iron);
+  }
+  .hero__frame :global(.photo) { aspect-ratio: 4 / 3 !important; max-height: 70vh; }
+  @media (min-width: 700px) { .hero__frame :global(.photo) { aspect-ratio: 16 / 9 !important; } }
+  .hero__stamp {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    transform: rotate(7deg);
+    background: rgb(28 22 18 / 0.75);
+    font-size: 0.8125rem;
+  }
+  .hero__copy {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: clamp(-5.5rem, -7vw, -1.5rem);
+    position: relative;
+  }
+  h1 {
+    font-size: var(--h-hero);
+    color: var(--gold);
+    padding-left: clamp(0rem, 2vw, 1.5rem);
+  }
+  h1::first-line { color: var(--bone); }
+  .hero__side {
+    display: grid;
+    gap: 1.25rem;
+    align-content: end;
+    justify-items: start;
+    max-width: 46ch;
+  }
+  .hero__side p { color: var(--bone); }
+  @media (min-width: 960px) {
+    .hero__copy { grid-template-columns: 1.6fr 1fr; align-items: end; }
+    .hero__side { padding-bottom: 0.75rem; }
+  }
+</style>

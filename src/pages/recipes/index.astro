@@ -1,0 +1,385 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { yieldText } from '../../lib/recipe';
+
+const recipes = (await getCollection('recipes')).sort(
+  (a, b) => (a.data.menuOrder ?? 999) - (b.data.menuOrder ?? 999) || a.data.title.localeCompare(b.data.title),
+);
+
+const types = [
+  { key: 'all', label: 'All' },
+  { key: 'mains', label: 'Mains' },
+  { key: 'bakes', label: 'Bakes' },
+  { key: 'sweets', label: 'Sweets' },
+  { key: 'bread', label: 'Bread' },
+] as const;
+const count = (k: string) => (k === 'all' ? recipes.length : recipes.filter((r) => r.data.type === k).length);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<Base
+  title="Recipes"
+  description="Every recipe from Ken's Flavor Forge: mains, bakes, sweets and bread, written down in grams."
+>
+  <section class="head" aria-labelledby="recipes-title">
+    <div class="wrap">
+      <p class="mono kicker"><span>File No. KFF</span><span>{pad(recipes.length)} recipes on file</span></p>
+      <div class="head__grid">
+        <div>
+          <h1 id="recipes-title" class="display">The Recipe<br /><span>File</span></h1>
+          <p class="lede">
+            Everything I cook at home, written down in grams. Pick a section or flip through the whole file.
+          </p>
+        </div>
+        <nav class="contents" aria-label="Recipe sections">
+          <p class="mono contents__title">Contents</p>
+          <ol>
+            {types.slice(1).map((t, i) => (
+              <li>
+                <a href={`/recipes?type=${t.key}`}>
+                  <span class="mono">{pad(i + 1)}</span>
+                  <span class="contents__name display">{t.label}</span>
+                  <span class="contents__dots" aria-hidden="true"></span>
+                  <span class="mono">{pad(count(t.key))}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="file paper" aria-label="Recipe index">
+    <div class="filters-bar">
+      <div class="wrap">
+        <fieldset class="filters" data-filters>
+          <legend class="mono">Filter by type</legend>
+          <div class="tabs">
+            {types.map((t, i) => (
+              <>
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="type"
+                  id={`f-${t.key}`}
+                  value={t.key}
+                  checked={i === 0}
+                />
+                <label for={`f-${t.key}`}>
+                  {t.label}
+                  <span class="n">{pad(count(t.key))}</span>
+                </label>
+              </>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <p class="mono status" role="status" aria-live="polite" data-status>
+        Showing all {recipes.length} recipes
+      </p>
+
+      <ol class="sheet">
+        {recipes.map((r, i) => (
+          <li class="entry" data-type={r.data.type}>
+            <a href={`/recipes/${r.id}`}>
+              <span class="entry__photo">
+                <Photo
+                  file={r.data.image}
+                  label={r.data.title}
+                  alt=""
+                  ratio="4 / 5"
+                  widths={[320, 480, 800]}
+                  sizes="(min-width: 1100px) 400px, (min-width: 640px) 45vw, 38vw"
+                />
+                <span class="entry__no mono">No. {pad(i + 1)}</span>
+                {r.data.houseSpecial && <span class="stamp entry__stamp">House<br />Special</span>}
+              </span>
+              <span class="entry__text">
+                <span class="entry__type mono">{r.data.type}</span>
+                <span class="entry__title display">{r.data.title}</span>
+                <span class="entry__blurb">{r.data.blurb}</span>
+                <span class="entry__meta mono">
+                  <span><span class="k">{r.data.servingsLabel}</span> {yieldText(r.data).value}{yieldText(r.data).unit && ` ${yieldText(r.data).unit}`}</span>
+                  {(r.data.time ?? r.data.bake) && (
+                    <span><span class="k">{r.data.time ? 'Time' : r.data.ovenType === 'oil' ? 'Fry' : 'Bake'}</span> {(r.data.time ?? r.data.bake)!.replace(/\s*\(.*\)$/, '')}</span>
+                  )}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      <p class="mono foot-note">End of file. More recipes added as they come out of the kitchen.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Filtering itself is pure CSS (radio + :has). This only syncs ?type= in the URL
+  // and keeps the screen-reader count up to date.
+  const root = document.querySelector<HTMLFieldSetElement>('[data-filters]');
+  const status = document.querySelector('[data-status]');
+  const entries = document.querySelectorAll<HTMLElement>('.entry');
+  const valid = ['all', 'mains', 'bakes', 'sweets', 'bread'];
+
+  function update(type: string, push: boolean) {
+    const shown = type === 'all' ? entries.length : [...entries].filter((e) => e.dataset.type === type).length;
+    if (status) status.textContent = type === 'all' ? `Showing all ${shown} recipes` : `Showing ${shown} of ${entries.length}: ${type}`;
+    if (push) {
+      const url = new URL(location.href);
+      if (type === 'all') url.searchParams.delete('type');
+      else url.searchParams.set('type', type);
+      history.replaceState(null, '', url);
+    }
+  }
+
+  // On phones the tabs are one sideways-scrolling row: keep the chosen tab in view.
+  // Scrolls the row only, never the page.
+  const row = root?.querySelector<HTMLElement>('.tabs');
+  function reveal(type: string, smooth: boolean) {
+    const label = row?.querySelector<HTMLElement>(`label[for="f-${type}"]`);
+    if (!row || !label || row.scrollWidth <= row.clientWidth) return;
+    const pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+    const left = label.offsetLeft - row.offsetLeft - pad;
+    const right = left + label.offsetWidth + 2 * pad;
+    if (left < row.scrollLeft) row.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollTo({ left: right - row.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  const initial = new URLSearchParams(location.search).get('type');
+  if (initial && valid.includes(initial)) {
+    const input = document.getElementById(`f-${initial}`) as HTMLInputElement | null;
+    if (input) input.checked = true;
+    update(initial, false);
+    reveal(initial, false);
+  }
+  root?.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'type') { update(t.value, true); reveal(t.value, true); }
+  });
+</script>
+
+<style>
+  /* ---------- Page head (iron) ---------- */
+  .head { padding-block: clamp(2rem, 6vw, 4.5rem) clamp(2rem, 5vw, 3.5rem); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+    margin-bottom: clamp(1rem, 3vw, 2rem);
+  }
+  h1 {
+    font-size: var(--h-section);
+    color: var(--bone);
+  }
+  h1 span { color: var(--gold); }
+  .lede { max-width: 46ch; margin-top: 1.25rem; }
+  .head__grid { display: grid; gap: 2.5rem; }
+  .contents { display: none; }
+  @media (min-width: 1000px) {
+    .head__grid { grid-template-columns: 1fr 380px; align-items: end; }
+    .contents { display: block; }
+  }
+  .contents__title {
+    color: var(--gold);
+    border-bottom: var(--rule) solid var(--gold);
+    padding-bottom: 0.4rem;
+  }
+  .contents ol { list-style: none; padding: 0; }
+  .contents li { border-bottom: var(--rule-thin) solid var(--iron-line); }
+  .contents a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.55rem 0;
+    color: var(--bone);
+    text-decoration: none;
+  }
+  .contents a .mono { color: var(--bone-soft); }
+  .contents__name { font-size: 2rem; line-height: 1; }
+  .contents__dots { flex: 1; border-bottom: 3px dotted var(--iron-line); }
+  .contents a:hover .contents__name { color: var(--gold); }
+
+  /* ---------- Filter tabs ---------- */
+  .file { border-top: var(--rule) solid var(--gold); }
+  .filters-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background-color: var(--paper);
+    background-image: var(--grain);
+    border-bottom: var(--rule) solid var(--ink);
+    padding-top: clamp(1rem, 3vw, 1.75rem);
+  }
+  .filters { border: 0; padding: 0; min-width: 0; }
+  .filters legend { font-size: 0.75rem; color: var(--ink-soft); margin-bottom: 0.5rem; }
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: calc(var(--rule) * -1); /* tabs sit on the rule */
+  }
+  .tabs label {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-family: var(--f-display);
+    text-transform: uppercase;
+    font-size: clamp(1.25rem, 3.5vw, 2rem);
+    line-height: 1;
+    padding: 0.7rem clamp(0.75rem, 2vw, 1.25rem) 0.6rem;
+    border: 2px solid var(--ink);
+    border-bottom: var(--rule) solid var(--ink);
+    margin-right: -2px;
+    background: var(--paper-2);
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+  .tabs label:hover { background: #fbf6ea; }
+  .tabs .n { font-family: var(--f-mono); font-size: 0.75rem; color: var(--ink-soft); }
+  .tabs input:checked + label {
+    background: var(--gold);
+    border-bottom-color: var(--gold);
+    position: relative;
+  }
+  .tabs input:checked + label .n { color: var(--ink); }
+  @media (max-width: 639px) {
+    /* One row that scrolls sideways, running edge to edge. */
+    .tabs {
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      scroll-padding-inline: var(--gutter);
+      scroll-snap-type: x proximity;
+      overscroll-behavior-x: contain;
+    }
+    .tabs label {
+      scroll-snap-align: start;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 1.4rem;
+      min-height: 52px;
+      padding: 0.7rem 1.05rem 0.6rem;
+    }
+    .tabs .n { font-size: 0.8125rem; }
+  }
+  .tabs input:focus-visible + label {
+    outline: 3px solid var(--ink);
+    outline-offset: -7px;
+  }
+
+  /* CSS-only filtering */
+  .file:has(#f-mains:checked) .entry:not([data-type='mains']),
+  .file:has(#f-bakes:checked) .entry:not([data-type='bakes']),
+  .file:has(#f-sweets:checked) .entry:not([data-type='sweets']),
+  .file:has(#f-bread:checked) .entry:not([data-type='bread']) {
+    display: none;
+  }
+
+  .status {
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    padding-block: 1rem;
+  }
+
+  /* ---------- Contact sheet grid ---------- */
+  .sheet {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    border-top: 2px solid var(--ink);
+    border-left: 2px solid var(--ink);
+  }
+  @media (min-width: 640px) { .sheet { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1000px) { .sheet { grid-template-columns: repeat(3, 1fr); } }
+
+  .entry {
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .entry a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 0.75rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  @media (min-width: 640px) {
+    .entry a { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 1rem; gap: 1rem; }
+  }
+  .entry a:hover { background: var(--paper-2); }
+  .entry a:hover .entry__title { color: var(--ember-ink); }
+  .entry a:hover .entry__photo :global(.photo) { filter: saturate(1.15) contrast(1.05); }
+
+  .entry__photo {
+    position: relative;
+    display: block;
+    align-self: start;
+    border: 2px solid var(--ink);
+    overflow: hidden;
+  }
+  .entry__no {
+    position: absolute;
+    left: 0;
+    top: 0;
+    background: var(--ink);
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.5rem;
+  }
+  .entry__text { display: grid; align-content: start; gap: 0.4rem; min-width: 0; }
+  .entry__type {
+    justify-self: start;
+    font-size: 0.75rem;
+    border: 2px solid currentColor;
+    padding: 0.1rem 0.4rem;
+  }
+  .entry__title {
+    font-size: var(--h-dish);
+    line-height: 0.92;
+  }
+  .entry__blurb { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.4; }
+  .entry__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: 0.75rem;
+    border-top: 1px dashed var(--ink);
+    padding-top: 0.5rem;
+    margin-top: 0.35rem;
+  }
+  .entry__meta .k { color: var(--ink-soft); }
+  .entry__stamp {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.5rem;
+    background: var(--paper);
+    transform: rotate(-7deg);
+    font-size: 0.6875rem;
+  }
+  @media (min-width: 640px) { .entry__stamp { font-size: 0.75rem; right: 0.75rem; bottom: 0.75rem; } }
+
+  .foot-note {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+  }
+</style>

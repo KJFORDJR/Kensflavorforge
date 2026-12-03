@@ -1,0 +1,175 @@
+---
+import { getCollection } from 'astro:content';
+import Photo from '../Photo.astro';
+import { yieldText } from '../../lib/recipe';
+
+const dishes = (await getCollection('recipes'))
+  .filter((r) => r.data.menuOrder !== undefined)
+  .sort((a, b) => (a.data.menuOrder ?? 99) - (b.data.menuOrder ?? 99));
+const pad = (n: number) => String(n).padStart(2, '0');
+const cookie = dishes.find((d) => d.id === 'forge-cookie')?.data;
+const cookieYield = cookie ? yieldText(cookie) : undefined;
+---
+<section class="menu paper" id="menu" aria-labelledby="menu-title">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="tag">Sec. 01</span>
+      <h2 id="menu-title">The Menu</h2>
+      <p class="aside">What comes out of this kitchen most. Tap a dish for the full recipe.</p>
+    </header>
+
+    <div class="menu__grid">
+      <ol class="menu__list">
+        {dishes.map((d, i) => (
+          <li class="dish">
+            <a href={`/recipes/${d.id}`}>
+              <span class="dish__no">{pad(i + 1)}</span>
+              <span class="dish__thumb">
+                <Photo file={d.data.image} label={d.data.title} alt="" ratio="1 / 1" widths={[128, 208]} sizes="(min-width: 700px) 104px, 88px" />
+              </span>
+              <span class="dish__body">
+                <span class="dish__line">
+                  <span class="dish__name">{d.data.title}</span>
+                  <span class="dish__dots" aria-hidden="true"></span>
+                  <span class="dish__type mono">{d.data.type}</span>
+                </span>
+                <span class="dish__blurb">{d.data.blurb}</span>
+              </span>
+              {d.data.houseSpecial && <span class="stamp dish__stamp">House<br />Special</span>}
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      <aside class="card-wrap" aria-label="Recipe card: The Forge Cookie">
+        <div class="card">
+          <div class="card__top mono">
+            <span>Recipe card</span>
+            <span>No. 02</span>
+          </div>
+          <p class="card__title display">The Forge Cookie</p>
+          <dl class="card__fields mono">
+            <div><dt>From the kitchen of</dt><dd class="hand">Ken</dd></div>
+            <div><dt>Makes</dt><dd class="hand">{cookieYield?.value}</dd></div>
+            <div><dt>Oven</dt><dd class="hand">{cookie?.ovenTemp}°C fan, {cookie?.bake}</dd></div>
+          </dl>
+          <p class="card__note hand">Brown butter. Dark chocolate chunks. Don't skimp on either.</p>
+          <a class="btn card__btn" href="/recipes/forge-cookie">Pull the card <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="card-wrap__cap mono">Pinned by the stove since day one</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  .menu { padding-block: clamp(3rem, 7vw, 6rem); border-top: var(--rule) solid var(--ink); }
+  .menu__grid { display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
+  @media (min-width: 1000px) {
+    .menu__grid { grid-template-columns: 1fr 340px; align-items: start; }
+    .card-wrap { position: sticky; top: 2rem; }
+  }
+
+  .menu__list { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
+  .dish { border-bottom: 2px solid var(--ink); }
+  .dish a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem 64px 1fr;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.9rem 0.25rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  @media (min-width: 700px) {
+    .dish a { grid-template-columns: 4.5rem 104px 1fr; gap: 1.5rem; padding-block: 1.1rem; }
+  }
+  .dish a:hover { background: var(--paper-2); }
+  .dish a:hover .dish__name { color: var(--ember-ink); }
+  .dish__no {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: clamp(1.25rem, 3vw, 2.25rem);
+    line-height: 1;
+    align-self: start;
+    padding-top: 0.15rem;
+  }
+  .dish__thumb { border: 2px solid var(--ink); display: block; }
+  .dish__thumb :global(.ph__label) { font-size: 0.75rem; }
+  .dish__thumb :global(.ph__file) { display: none; }
+  .dish__body { display: grid; gap: 0.25rem; min-width: 0; }
+  .dish__line { display: flex; align-items: baseline; gap: 0.6rem; }
+  .dish__name {
+    font-family: var(--f-display);
+    text-transform: uppercase;
+    font-size: var(--h-dish);
+    line-height: 0.95;
+  }
+  .dish__dots {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 3px dotted var(--ink);
+    transform: translateY(-0.3em);
+  }
+  .dish__type { font-size: 0.75rem; color: var(--ink-soft); white-space: nowrap; }
+  .dish__blurb { color: var(--ink-soft); font-size: 0.975rem; line-height: 1.4; }
+  .dish__stamp {
+    position: absolute;
+    right: 0.5rem;
+    top: -0.6rem;
+    background: var(--paper);
+    transform: rotate(8deg);
+    font-size: 0.6875rem;
+  }
+  /* Phones: number + thumbnail on the top row, name and description full width below. */
+  @media (max-width: 699px) {
+    .dish a {
+      grid-template-columns: auto 88px 1fr;
+      grid-template-areas: 'no thumb .' 'body body body';
+      gap: 0.75rem 0.9rem;
+      align-items: end;
+      padding-block: 1rem 1.1rem;
+    }
+    .dish__no { grid-area: no; align-self: end; padding: 0; font-size: 2rem; min-width: 2.5ch; }
+    .dish__thumb { grid-area: thumb; }
+    .dish__body { grid-area: body; }
+    .dish__dots { display: none; }
+    .dish__line { justify-content: space-between; gap: 1rem; }
+    /* The empty right side of the top row gives the stamp room again. */
+    .dish__stamp { top: 1.25rem; right: 0.5rem; }
+  }
+
+  /* Tilted index card */
+  .card-wrap { max-width: 360px; margin-inline: auto; width: 100%; }
+  .card {
+    transform: rotate(-2.5deg);
+    background-color: #fbf6ea;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(28 22 18 / 0.16) 27px 28px);
+    border: 2px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: 1rem 1.1rem 1.25rem;
+  }
+  .card__top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+  }
+  .card__title {
+    font-size: 2.5rem;
+    line-height: 0.9;
+    margin: 0.6rem -1.1rem 0.75rem;
+    padding: 0 1.1rem 0.6rem;
+    border-bottom: 3px solid var(--ember-ink);
+    background: #fbf6ea;
+  }
+  .card__fields { display: grid; gap: 0.15rem; font-size: 0.75rem; }
+  .card__fields div { display: flex; gap: 0.5rem; align-items: baseline; line-height: 28px; }
+  .card__fields dt { color: var(--ink-soft); }
+  .hand { font-family: var(--f-hand); font-weight: 600; text-transform: none; letter-spacing: 0; color: #24324f; }
+  .card__fields dd { font-size: 1.35rem; }
+  .card__note { font-size: 1.5rem; line-height: 28px; margin: 0.25rem 0 1.25rem; }
+  .card__btn { font-size: 0.75rem; padding: 0.6rem 0.9rem; border-width: 3px; }
+  .card-wrap__cap { text-align: center; font-size: 0.75rem; color: var(--ink-soft); margin-top: 1.25rem; }
+</style>

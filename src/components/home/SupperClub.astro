@@ -1,0 +1,128 @@
+---
+import { signupForm } from '../../data/site';
+---
+<section class="club paper" id="supper-club" aria-labelledby="club-title">
+  <div class="wrap">
+    <div class="ticket-shadow"><div class="ticket">
+      <div class="ticket__main">
+        <p class="mono ticket__kicker">Admission: free / Seating: unlimited</p>
+        <h2 id="club-title" class="display">Sunday<br />Supper Club</h2>
+        <p class="ticket__text">
+          One email on Sundays. What I cooked that week, the recipe, and what I'd change next time.
+          No spam. Unsubscribe whenever.
+        </p>
+
+        <!-- Connect it in src/data/site.ts (signupForm). -->
+        <form
+          class="ticket__form"
+          action={signupForm.action || '#'}
+          method="post"
+          data-supper-form
+          data-connected={signupForm.action ? 'yes' : 'no'}
+          data-mode={signupForm.mode}
+        >
+          {Object.entries(signupForm.hidden).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+          <label for="club-email" class="mono">Your email</label>
+          <div class="ticket__row">
+            <input id="club-email" name={signupForm.emailField} type="email" autocomplete="email" required placeholder="you@example.com" />
+            <button class="btn btn--gold" type="submit">Save my seat</button>
+          </div>
+          <p class="ticket__msg mono" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="ticket__stub" aria-hidden="true">
+        <span class="mono">Admit</span>
+        <span class="display stub__one">One</span>
+        <span class="mono">Sundays</span>
+        <span class="stub__no mono">No. 000417</span>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<script>
+  import { wireForm } from '../../lib/forms';
+  const form = document.querySelector<HTMLFormElement>('[data-supper-form]');
+  if (form) {
+    wireForm(form, {
+      soon: 'Signups open soon. Check back this week.',
+      sending: 'Saving your seat...',
+      done: "Seat saved. Check your inbox to confirm.",
+      failed: "That didn't go through. Try again in a minute.",
+    });
+  }
+</script>
+
+<style>
+  .club { padding-block: clamp(3rem, 8vw, 7rem); border-top: var(--rule) solid var(--ink); }
+
+  .ticket-shadow { filter: drop-shadow(10px 10px 0 var(--ink)); transform: rotate(-1deg); max-width: 1040px; margin-inline: auto; }
+  .ticket {
+    --notch: 18px;
+    display: grid;
+    max-width: 1040px;
+    margin-inline: auto;
+    background: var(--gold);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    /* notched corners */
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top left / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top right / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) bottom left / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom right / 51% 51% no-repeat;
+    mask: radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top left / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top right / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) bottom left / 51% 51% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom right / 51% 51% no-repeat;
+  }
+  @media (min-width: 820px) { .ticket { grid-template-columns: 1fr 200px; } }
+
+  .ticket__main { padding: clamp(1.5rem, 4vw, 3rem); outline: 2px solid var(--ink); outline-offset: -12px; }
+  .ticket__kicker { font-size: 0.75rem; margin-bottom: 0.75rem; }
+  h2 { font-size: var(--h-section); margin-bottom: 1rem; }
+  .ticket__text { max-width: 52ch; margin-bottom: 1.75rem; }
+
+  .ticket__form label { display: block; font-size: 0.75rem; margin-bottom: 0.4rem; }
+  .ticket__row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  input {
+    flex: 1 1 240px;
+    min-width: 0;
+    font: inherit;
+    font-family: var(--f-mono);
+    font-size: 1rem;
+    padding: 0.85rem 1rem;
+    background: #fffaf0;
+    color: var(--ink);
+    border: var(--rule) solid var(--ink);
+    border-radius: 0;
+  }
+  input::placeholder { color: #6e6257; }
+  .ticket .btn--gold { background: var(--ink); color: var(--gold); }
+  .ticket .btn--gold:hover { box-shadow: 4px 4px 0 var(--ember-ink); }
+  .ticket :focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 6px #fffaf0; }
+  .ticket__msg { min-height: 1.5em; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 700; }
+
+  .ticket__stub {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 1.5rem;
+    background: var(--ink);
+    color: var(--gold);
+    border-top: 4px dashed var(--gold);
+    text-transform: uppercase;
+  }
+  @media (min-width: 820px) {
+    .ticket__stub { border-top: 0; border-left: 4px dashed var(--ink); background-clip: padding-box; }
+    .ticket__stub span:not(.stub__no) { writing-mode: vertical-rl; transform: rotate(180deg); }
+    .ticket__stub { grid-auto-flow: column; gap: 0.5rem; }
+  }
+  .stub__one { font-size: 3.5rem; line-height: 0.9; }
+  .stub__no { position: absolute; bottom: 0.6rem; left: 0; right: 0; text-align: center; font-size: 0.6875rem; color: var(--bone-soft); }
+  @media (max-width: 819px) {
+    .ticket__stub { grid-auto-flow: column; align-items: baseline; gap: 0.75rem; padding-bottom: 2rem; }
+  }
+</style>

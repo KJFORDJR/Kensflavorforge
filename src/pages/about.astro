@@ -1,0 +1,332 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { site } from '../data/site';
+
+const recipes = await getCollection('recipes');
+const byType = (t: string) => recipes.filter((r) => r.data.type === t).length;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Ken's own lines, quoted word for word from his recipe notes and steps. */
+const rules = [
+  { rule: "Dry steak, hot pan, don't touch it.", rest: "That's the whole crust.", from: 'pan-seared-steak' },
+  { rule: 'Wet your hands, not the counter.', rest: '', from: 'country-sourdough' },
+  { rule: 'Less sauce than you think.', rest: 'Too much makes the middle soggy.', from: 'ooni-pizza' },
+  { rule: 'Pull them while the middles look underbaked.', rest: 'They finish on the hot tray.', from: 'forge-cookie' },
+  { rule: "Flip it while it's still warm", rest: 'or the caramel glues the apples to the pan.', from: 'tarte-tatin' },
+  { rule: 'Cold batter into a hot oven', rest: 'is the trick for a big bump.', from: 'madeleines' },
+].map((r) => ({ ...r, title: recipes.find((x) => x.id === r.from)?.data.title ?? r.from }));
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About | ${site.name}`,
+  mainEntity: {
+    '@type': 'Person',
+    name: 'Ken',
+    sameAs: [site.twitch.url],
+  },
+};
+---
+<Base
+  title="About"
+  description="I'm Ken. I cook for my family, stream on Twitch, and write it all down in grams."
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(schema)} />
+
+  <section class="head" aria-labelledby="about-title">
+    <div class="wrap">
+      <p class="mono kicker"><span>About</span><span>Est. in a home kitchen</span></p>
+      <h1 id="about-title" class="display">The<br /><span>Cook</span></h1>
+    </div>
+  </section>
+
+  <section class="story" aria-label="Ken's story">
+    <div class="wrap story__grid">
+      <figure class="pola">
+        <Photo
+          file="ken-at-the-stove.jpg"
+          label="Ken at the stove"
+          alt="Ken smiling at the camera in a black apron and striped shirt in his home kitchen"
+          ratio="4 / 5"
+          position="50% 35%"
+          widths={[400, 640, 900]}
+          sizes="(min-width: 900px) 420px, 80vw"
+          eager
+        />
+        <figcaption>Me, on cookie day</figcaption>
+      </figure>
+
+      <div class="story__text">
+        <p class="lead">I'm Ken. At home, I cook for my family.</p>
+        <p>
+          I like the big projects: a Beef Wellington, laminated kouign-amann, a sourdough loaf that
+          takes two days, a bûche de Noël for the holidays. The Forge Cookie, brown butter and dark
+          chocolate, is the house cookie.
+        </p>
+        <p>
+          Everything here is tested in my own kitchen and measured in grams. Cups and spoons are
+          guesses, a scale isn't, so you get the same result I do.
+        </p>
+        <p>
+          Some nights the cooking happens live. I stream cooking and gaming on Twitch as{' '}
+          <a href={site.twitch.url} rel="noopener">{site.twitch.handle}</a>, and chat gets to watch it
+          come together.
+        </p>
+
+        <dl class="spec mono" aria-label="Quick facts about Ken">
+          <div><dt>Name</dt><dd>Ken</dd></div>
+          <div><dt>Cooks for</dt><dd>The family</dd></div>
+          <div><dt>Favorite project</dt><dd><a href="/recipes/beef-wellington">Beef Wellington</a></dd></div>
+          <div><dt>Weakness</dt><dd><a href="/recipes/snickerdoodles">Snickerdoodle cookies</a></dd></div>
+          <div><dt>Units</dt><dd>Grams</dd></div>
+          <div><dt>On air</dt><dd><a href={site.twitch.url} rel="noopener">{site.twitch.handle}</a></dd></div>
+          <div><dt>House cookie</dt><dd><a href="/recipes/forge-cookie">The Forge Cookie</a></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="rules paper" aria-labelledby="rules-title">
+    <div class="wrap">
+      <header class="section-head">
+        <span class="tag">Sec. 01</span>
+        <h2 id="rules-title">House Rules</h2>
+        <p class="aside">Straight from my recipe notes.</p>
+      </header>
+
+      <ol class="rules__list">
+        {rules.map((r, i) => (
+          <li>
+            <span class="rules__no mono" aria-hidden="true">{pad(i + 1)}</span>
+            <blockquote>
+              <p><span class="rules__rule display">{r.rule}</span>{r.rest && <span class="rules__rest"> {r.rest}</span>}</p>
+            </blockquote>
+            <a class="rules__from mono" href={`/recipes/${r.from}`}>From: {r.title}&nbsp;<span aria-hidden="true">→</span></a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="onfile" aria-label="What's on file">
+    <div class="wrap onfile__grid">
+      <div><span class="display">{pad(recipes.length)}</span><span class="mono">Recipes on file</span></div>
+      <div><span class="display">{pad(byType('mains'))}</span><span class="mono">Mains</span></div>
+      <div><span class="display">{pad(byType('bakes'))}</span><span class="mono">Bakes</span></div>
+      <div><span class="display">{pad(byType('sweets'))}</span><span class="mono">Sweets</span></div>
+      <div><span class="display">{pad(byType('bread'))}</span><span class="mono">Bread</span></div>
+    </div>
+  </section>
+
+  <nav class="next" aria-label="Where to next">
+    <div class="wrap next__grid">
+      <a href="/recipes" class="next__card">
+        <span class="mono">01 / Cook something</span>
+        <span class="display">The Recipe File</span>
+      </a>
+      <a href="/live" class="next__card">
+        <span class="mono">02 / Pull up a stool</span>
+        <span class="display">Live on Twitch</span>
+      </a>
+      <a href="/contact" class="next__card">
+        <span class="mono">03 / Get in touch</span>
+        <span class="display">Work With Me</span>
+      </a>
+    </div>
+  </nav>
+</Base>
+
+<style>
+  /* ---------- Head ---------- */
+  .head { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem); }
+  .kicker {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+    margin-bottom: clamp(1rem, 3vw, 1.75rem);
+  }
+  h1 { font-size: var(--h-section); color: var(--bone); }
+  h1 span { color: var(--gold); }
+
+  /* ---------- Story ---------- */
+  .story { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(3rem, 7vw, 5.5rem); }
+  .story__grid { display: grid; gap: clamp(2.5rem, 5vw, 4.5rem); }
+  @media (min-width: 900px) {
+    .story__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+    .pola { position: sticky; top: 2rem; }
+  }
+
+  .pola {
+    position: relative;
+    margin: 0.75rem auto 0;
+    width: min(100%, 440px);
+    background: #f7f1e4;
+    padding: 0.85rem 0.85rem 0;
+    border: 1px solid #000;
+    box-shadow: 10px 10px 0 rgb(0 0 0 / 0.6);
+    transform: rotate(-2deg);
+  }
+  .pola::before {
+    content: '';
+    position: absolute;
+    top: -0.9rem;
+    left: 50%;
+    width: 6.5rem;
+    height: 1.8rem;
+    transform: translateX(-50%) rotate(3deg);
+    background: rgb(245 184 41 / 0.75);
+    border-inline: 2px dashed rgb(0 0 0 / 0.15);
+  }
+  figcaption {
+    font-family: var(--f-hand);
+    font-weight: 600;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: #24324f;
+    text-align: center;
+    padding: 0.9rem 0.25rem 1.1rem;
+  }
+
+  .story__text { max-width: 62ch; }
+  .story__text p { margin-bottom: 1.1rem; }
+  .lead {
+    font-family: var(--f-display);
+    text-transform: uppercase;
+    font-size: var(--h-dish);
+    line-height: 1;
+    color: var(--gold);
+    margin-bottom: 1.5rem !important;
+  }
+  .story__text a { color: var(--gold); }
+
+  .spec {
+    margin-top: 2rem;
+    border: var(--rule) solid var(--bone);
+    font-size: 0.8125rem;
+  }
+  .spec div {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  .spec div:last-child { border-bottom: 0; }
+  .spec dt {
+    padding: 0.8rem 0.9rem;
+    color: var(--bone-soft);
+    border-right: var(--rule-thin) solid var(--iron-line);
+  }
+  .spec dd { padding: 0.8rem 0.9rem; color: var(--bone); font-weight: 700; }
+  .spec a { color: var(--gold); display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; }
+  @media (max-width: 420px) { .spec div { grid-template-columns: 7.5rem 1fr; } }
+
+  /* ---------- House rules ---------- */
+  .rules {
+    padding-block: clamp(3rem, 7vw, 5.5rem);
+    border-top: var(--rule) solid var(--gold);
+  }
+  .rules__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    border-top: 2px solid var(--ink);
+  }
+  @media (min-width: 900px) {
+    .rules__list { grid-template-columns: 1fr 1fr; column-gap: clamp(2rem, 4vw, 3.5rem); }
+  }
+  .rules__list li {
+    display: grid;
+    grid-template-columns: clamp(2.75rem, 6vw, 4rem) 1fr;
+    gap: 0.25rem 1rem;
+    padding-block: 1.25rem 1rem;
+    border-bottom: 2px solid var(--ink);
+  }
+  .rules__no {
+    grid-row: span 2;
+    font-weight: 700;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    letter-spacing: 0;
+    color: var(--ember-ink);
+    line-height: 1;
+  }
+  blockquote { margin: 0; }
+  .rules__rule { font-size: var(--h-dish); line-height: 0.95; }
+  .rules__rest { color: var(--ink-soft); font-size: 1rem; }
+  .rules__from {
+    justify-self: start;
+    font-size: 0.75rem;
+    color: var(--ink);
+    display: inline-block;
+    line-height: 1.5;
+    padding-block: 0.8rem;
+    min-height: 44px;
+  }
+  .rules__from:hover { color: var(--ember-ink); }
+
+  /* ---------- On file ---------- */
+  .onfile {
+    background: var(--gold);
+    color: var(--ink);
+    border-top: var(--rule) solid var(--ink);
+    border-bottom: var(--rule) solid var(--ink);
+  }
+  .onfile__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 760px) { .onfile__grid { grid-template-columns: repeat(5, 1fr); } }
+  .onfile__grid div {
+    display: grid;
+    gap: 0.2rem;
+    padding: 1.1rem 1rem;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .onfile__grid div:first-child { grid-column: 1 / -1; }
+  @media (min-width: 760px) {
+    .onfile__grid div { border-bottom: 0; }
+    .onfile__grid div:first-child { grid-column: auto; }
+    .onfile__grid div:last-child { border-right: 0; }
+  }
+  @media (max-width: 759px) {
+    .onfile__grid div:nth-child(odd):not(:first-child) { border-right: 0; }
+    .onfile__grid div:first-child { border-right: 0; }
+    .onfile__grid div:nth-last-child(-n + 2) { border-bottom: 0; }
+  }
+  .onfile .display { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 0.9; }
+  .onfile .mono { font-size: 0.75rem; }
+
+  /* ---------- Next ---------- */
+  .next { padding-block: clamp(3rem, 6vw, 4.5rem); }
+  .next__grid {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 760px) { .next__grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; } }
+  .next__card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border: var(--rule) solid var(--bone);
+    border-left-width: 12px;
+    color: var(--bone);
+    text-decoration: none;
+    transition: transform 0.08s ease;
+  }
+  .next__card .mono { font-size: 0.75rem; color: var(--bone-soft); }
+  .next__card .display { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 0.95; }
+  .next__card:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+    transform: translate(-3px, -3px);
+    box-shadow: 6px 6px 0 var(--ember);
+  }
+  .next__card:hover .mono { color: var(--ink); }
+</style>

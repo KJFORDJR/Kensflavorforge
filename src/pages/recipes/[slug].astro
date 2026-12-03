@@ -1,0 +1,608 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { loadImage } from '../../lib/images';
+import { formatRangeQty, formatHeat, isoFromPhrase, extractSteps, hasPlaceholder, yieldText } from '../../lib/recipe';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('recipes')).sort(
+    (a, b) => (a.data.menuOrder ?? 999) - (b.data.menuOrder ?? 999) || a.data.title.localeCompare(b.data.title),
+  );
+  return all.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      number: i + 1,
+      prev: all[i - 1] ?? all[all.length - 1],
+      next: all[i + 1] ?? all[0],
+    },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'recipes'>;
+  number: number;
+  prev: CollectionEntry<'recipes'>;
+  next: CollectionEntry<'recipes'>;
+}
+const { entry, number, prev, next } = Astro.props;
+const r = entry.data;
+const { Content } = await render(entry);
+const pad = (n: number) => String(n).padStart(2, '0');
+const intro = r.intro ?? r.blurb;
+
+// Quick facts
+const yld = yieldText(r);
+const heat = formatHeat(r.ovenTemp, r.ovenType);
+const isLong = (s: string) => s.length > 14;
+
+// Ingredients, grouped in the order they appear
+const groups: { name?: string; items: typeof r.ingredients }[] = [];
+for (const ing of r.ingredients) {
+  const last = groups[groups.length - 1];
+  if (last && last.name === ing.group) last.items.push(ing);
+  else groups.push({ name: ing.group, items: [ing] });
+}
+/** Amount + the unit to show with it (a small tbsp amount reads as tsp). */
+const qty = (i: (typeof r.ingredients)[number]) =>
+  i.amount === undefined ? { text: '', unit: '' } : formatRangeQty(i.amount, i.max, i.unit);
+
+// ---------- Recipe schema (Google). Placeholders are left out on purpose. ----------
+const img = await loadImage(r.image);
+const ogImg = img ? await getImage({ src: img, width: Math.min(1200, img.width), format: 'jpg' }) : undefined;
+const imageUrl = ogImg ? new URL(ogImg.src, Astro.site).href : undefined;
+const ingredientLines = r.ingredients
+  .map((i) => [qty(i).text, qty(i).unit, i.item].filter(Boolean).join(' '))
+  .filter((s) => !hasPlaceholder(s));
+const steps = extractSteps(entry.body).filter((s) => !hasPlaceholder(s));
+const pageUrl = new URL(`/recipes/${entry.id}`, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Recipe',
+  name: r.title,
+  description: intro,
+  image: imageUrl ? [imageUrl] : undefined,
+  author: { '@type': 'Person', name: 'Ken', url: new URL('/about', Astro.site).href },
+  publisher: { '@type': 'Organization', name: site.name },
+  datePublished: r.published?.toISOString().slice(0, 10),
+  recipeCategory: r.type.charAt(0).toUpperCase() + r.type.slice(1),
+  cookTime: isoFromPhrase(r.bake),
+  totalTime: isoFromPhrase(r.time),
+  recipeYield: [yld.value, yld.unit].filter(Boolean).join(' '),
+  recipeIngredient: ingredientLines.length ? ingredientLines : undefined,
+  recipeInstructions: steps.length
+    ? steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text, url: `${pageUrl}#step-${i + 1}` }))
+    : undefined,
+};
+const jsonLd = JSON.stringify(schema).replace(/</g, '\\u003c');
+---
+<Base title={r.title} description={intro} ogPhoto={r.image} ogAlt={r.imageAlt}>
+  <script type="application/ld+json" slot="head" set:html={jsonLd} />
+
+  <article class="recipe">
+    <header class="top">
+      <div class="wrap">
+        <nav class="crumbs mono no-print" aria-label="Breadcrumb">
+          <a href="/recipes">Recipe File</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/recipes?type=${r.type}`}>{r.type}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">No. {pad(number)}</span>
+        </nav>
+
+        <h1 class="display title">{r.title}</h1>
+
+        <div class="top__grid">
+          <div class="top__photo">
+            <Photo
+              file={r.image}
+              label={r.title}
+              alt={r.imageAlt}
+              ratio="4 / 5"
+              widths={[480, 800, 1050]}
+              sizes="(min-width: 1000px) 560px, 92vw"
+              eager
+            />
+            {r.houseSpecial && <span class="stamp stamp--gold top__stamp">House<br />Special</span>}
+          </div>
+
+          <div class="top__side">
+            <p class="intro">{intro}</p>
+            {r.basedOn && <p class="credit mono">Based on {r.basedOn}</p>}
+
+            <dl class="facts" aria-label="Quick facts">
+              <div>
+                <dt>{yld.label}</dt>
+                <dd>{yld.value}{yld.unit && <span class="unit"> {yld.unit}</span>}</dd>
+                {r.yieldNote && <dd class="sub">{r.yieldNote}</dd>}
+              </div>
+              {r.bake && (
+                <div class:list={{ long: isLong(r.bake) }}>
+                  <dt>{r.ovenType === 'oil' ? 'Fry' : 'Bake'}</dt>
+                  <dd>{r.bake}</dd>
+                </div>
+              )}
+              {r.time && (
+                <div class:list={{ long: isLong(r.time) }}>
+                  <dt>Time</dt>
+                  <dd>{r.time}</dd>
+                </div>
+              )}
+              {heat && (
+                <div>
+                  <dt>{heat.label}</dt>
+                  <dd>{heat.main}</dd>
+                  <dd class="sub">{heat.sub}</dd>
+                </div>
+              )}
+            </dl>
+
+            <div class="actions no-print">
+              <a class="btn btn--gold" href="#recipe">Jump to recipe <span aria-hidden="true">↓</span></a>
+              <button class="btn" type="button" data-print>Print recipe</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="body paper" id="recipe" aria-label="Recipe">
+      <div class="wrap body__grid">
+        <aside class="ingredients" aria-labelledby="ing-title">
+          <div class="ticket">
+            <div class="ticket__head">
+              <h2 id="ing-title" class="display">Ingredients</h2>
+              <p class="mono">Metric. Weigh it.</p>
+            </div>
+
+            <div class="servings no-print" data-servings data-base={r.servings}>
+              <span class="mono servings__label" id="srv-label">{yld.label}{yld.unit && ` (${yld.unit})`}</span>
+              <div class="servings__ctrl" role="group" aria-labelledby="srv-label">
+                <button type="button" class="servings__btn" data-step="-1" aria-label={`Fewer ${yld.unit ?? 'servings'}`}>−</button>
+                <output class="servings__n" aria-live="polite" data-count>{yld.value}</output>
+                <button type="button" class="servings__btn" data-step="1" aria-label={`More ${yld.unit ?? 'servings'}`}>+</button>
+              </div>
+              <button type="button" class="servings__reset mono" data-reset hidden>Reset</button>
+            </div>
+
+            {groups.map((g) => (
+              <div class="ing-group">
+                {g.name && <h3 class="mono ing-group__name">{g.name}</h3>}
+                <ul>
+                  {g.items.map((ing) => (
+                    <li>
+                      <label>
+                        <input type="checkbox" class="ing-check" />
+                        <span class="ing-amt">
+                          <span class="ing-n" data-amount={ing.amount} data-max={ing.max} data-unit={ing.unit}>{qty(ing).text}</span> <span class="ing-u">{qty(ing).unit}</span>
+                        </span>
+                        <span class="ing-item">{ing.item}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p class="ticket__tip mono no-print">Tap an ingredient to tick it off.</p>
+          </div>
+        </aside>
+
+        <div class="method">
+          <Content />
+        </div>
+      </div>
+    </section>
+
+    <nav class="more no-print" aria-label="More recipes">
+      <div class="wrap more__grid">
+        <a href={`/recipes/${prev.id}`} class="more__link">
+          <span class="mono">← Previous card</span>
+          <span class="display">{prev.data.title}</span>
+        </a>
+        <a href="/recipes" class="more__link more__all">
+          <span class="mono">Back to</span>
+          <span class="display">The File</span>
+        </a>
+        <a href={`/recipes/${next.id}`} class="more__link more__next">
+          <span class="mono">Next card →</span>
+          <span class="display">{next.data.title}</span>
+        </a>
+      </div>
+    </nav>
+  </article>
+</Base>
+
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+
+  // Give each step an id so "#step-3" links (used in the schema) land on it.
+  document.querySelectorAll('.method ol > li').forEach((li, i) => {
+    if (!li.id) li.id = `step-${i + 1}`;
+  });
+
+  // Servings toggle: scales every amount from the recipe's base yield.
+  import { formatRangeQty } from '../../lib/format';
+  const box = document.querySelector<HTMLElement>('[data-servings]');
+  const base = Number(box?.dataset.base);
+  if (box && base > 0) {
+    let current = base;
+    const out = box.querySelector('[data-count]')!;
+    const reset = box.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const minus = box.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
+    const amounts = document.querySelectorAll<HTMLElement>('.ing-n[data-amount]');
+    const render = () => {
+      const f = current / base;
+      out.textContent = String(current);
+      amounts.forEach((el) => {
+        const max = el.dataset.max ? Number(el.dataset.max) * f : undefined;
+        const q = formatRangeQty(Number(el.dataset.amount) * f, max, el.dataset.unit ?? '');
+        el.textContent = q.text;
+        const u = el.nextElementSibling;
+        if (u?.classList.contains('ing-u')) u.textContent = q.unit;
+      });
+      reset.hidden = current === base;
+      box.classList.toggle('is-scaled', current !== base);
+      minus.disabled = current <= 1;
+    };
+    box.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button');
+      if (!btn) return;
+      if (btn.dataset.step) current = Math.max(1, current + Number(btn.dataset.step));
+      if (btn.hasAttribute('data-reset')) current = base;
+      render();
+    });
+    render();
+  }
+</script>
+
+<style>
+  /* ---------- Top ---------- */
+  .top { padding-block: clamp(1.25rem, 4vw, 2.5rem) clamp(2.5rem, 6vw, 4.5rem); }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--bone-soft);
+    border-top: var(--rule) solid var(--bone);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+    padding-block: 0.6rem;
+  }
+  .crumbs { align-items: center; padding-block: 0; }
+  .crumbs a { color: var(--bone); display: inline-flex; align-items: center; min-height: 44px; }
+  .crumbs > span { display: inline-flex; align-items: center; min-height: 44px; }
+  .crumbs a:hover { color: var(--gold); }
+  .crumbs [aria-current] { color: var(--gold); }
+
+  .title {
+    font-size: var(--h-recipe);
+    color: var(--gold);
+    margin-block: clamp(1rem, 3vw, 1.75rem);
+    text-wrap: balance;
+  }
+
+  .top__grid { display: grid; gap: clamp(1.5rem, 4vw, 3.5rem); }
+  @media (min-width: 1000px) { .top__grid { grid-template-columns: 520px 1fr; align-items: start; } }
+
+  .top__photo {
+    position: relative;
+    border: var(--rule) solid var(--gold);
+    padding: 6px;
+  }
+  .top__photo :global(.photo) { aspect-ratio: 4 / 3 !important; }
+  @media (min-width: 640px) { .top__photo :global(.photo) { aspect-ratio: 4 / 5 !important; } }
+  @media (min-width: 640px) and (max-width: 999px) { .top__photo { max-width: 520px; } }
+  .top__stamp {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    background: rgb(28 22 18 / 0.8);
+    font-size: 0.875rem;
+    transform: rotate(-8deg);
+  }
+
+  .top__side { display: grid; gap: clamp(1.5rem, 3vw, 2.25rem); }
+  .intro {
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    line-height: 1.5;
+    max-width: 44ch;
+  }
+
+  .credit { font-size: 0.75rem; color: var(--bone-soft); margin-top: -0.75rem; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    border-top: var(--rule) solid var(--gold);
+    border-left: var(--rule-thin) solid var(--iron-line);
+  }
+  .facts div {
+    padding: 0.7rem 0.8rem 0.8rem;
+    border-right: var(--rule-thin) solid var(--iron-line);
+    border-bottom: var(--rule-thin) solid var(--iron-line);
+  }
+  .facts dt {
+    font-family: var(--f-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--bone-soft);
+  }
+  .facts dd {
+    font-family: var(--f-display);
+    text-transform: uppercase;
+    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+    line-height: 1.05;
+    color: var(--bone);
+  }
+  .facts .long { grid-column: span 2; }
+  .facts .long dd { font-size: clamp(1.1rem, 1.8vw, 1.35rem); line-height: 1.15; }
+  .facts .unit { font-size: 0.6em; color: var(--bone-soft); }
+  .facts dd.sub {
+    font-family: var(--f-mono);
+    text-transform: none;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--bone-soft);
+    margin-top: 0.3rem;
+  }
+  @media (max-width: 400px) { .facts .long { grid-column: 1 / -1; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+  /* ---------- Body ---------- */
+  .body {
+    border-top: var(--rule) solid var(--gold);
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+    scroll-margin-top: 0;
+  }
+  .body__grid { display: grid; gap: clamp(2.5rem, 5vw, 4.5rem); }
+  @media (min-width: 900px) {
+    .body__grid { grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); align-items: start; }
+    .ingredients { position: sticky; top: 1.5rem; }
+  }
+
+  /* Ingredients as an order ticket */
+  .ticket {
+    background: #fbf6ea;
+    border: 2px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .ticket__head {
+    background: var(--ink);
+    color: var(--gold);
+    padding: 0.9rem 1rem 0.7rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .ticket__head h2 { font-size: var(--h-sub); line-height: 1; }
+  .ticket__head p { font-size: 0.75rem; color: var(--bone-soft); }
+
+  .servings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px dashed var(--ink);
+  }
+  .servings__label { font-size: 0.75rem; }
+  .servings__ctrl { display: flex; border: 3px solid var(--ink); }
+  .servings__btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    font: 700 1.4rem/1 var(--f-mono);
+    background: var(--paper);
+    color: var(--ink);
+    border: 0;
+    cursor: pointer;
+  }
+  .servings__btn:hover:not(:disabled) { background: var(--gold); }
+  .servings__btn:disabled { color: #8a7d70; cursor: not-allowed; }
+  .servings__n {
+    min-width: 3.5rem;
+    display: grid;
+    place-items: center;
+    font-family: var(--f-display);
+    font-size: 1.6rem;
+    border-inline: 3px solid var(--ink);
+    padding-inline: 0.4rem;
+  }
+  .servings.is-scaled .servings__n { background: var(--gold); }
+  .servings__reset {
+    background: none;
+    border: 0;
+    font-size: 0.75rem;
+    text-decoration: underline;
+    cursor: pointer;
+    color: var(--ink);
+    padding: 0.4rem 0.6rem;
+    min-height: 44px;
+  }
+  .servings__note { flex-basis: 100%; font-size: 0.75rem; color: var(--ink-soft); text-transform: none; letter-spacing: 0.02em; }
+
+  .ing-group { padding: 0.6rem 1rem 0.4rem; }
+  .ing-group + .ing-group { border-top: 2px solid var(--ink); }
+  .ing-group__name {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ember-ink);
+    padding-top: 0.4rem;
+  }
+  .ingredients ul { list-style: none; padding: 0; }
+  .ingredients li + li { border-top: 1px solid rgb(28 22 18 / 0.18); }
+  .ingredients label {
+    display: grid;
+    grid-template-columns: 1.1rem 5.75rem 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.65rem 0;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .ing-check {
+    appearance: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--ink);
+    background: #fff;
+    margin: 0;
+    align-self: baseline;
+    transform: translateY(0.18em);
+    display: grid;
+    place-content: center;
+    cursor: pointer;
+  }
+  .ing-check:checked { background: var(--ink); }
+  .ing-check:checked::after { content: '✓'; color: var(--gold); font: 700 0.75rem/1 var(--f-mono); }
+  .ing-check:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--gold); }
+  .ing-amt {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .ing-u { font-weight: 400; }
+  .ing-item { line-height: 1.35; }
+  label:has(.ing-check:checked) .ing-amt,
+  label:has(.ing-check:checked) .ing-item {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    color: #6e6257;
+  }
+  .ticket__tip {
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    border-top: 2px dashed var(--ink);
+    padding: 0.7rem 1rem;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  /* Method: styles the Markdown body (## Steps, ## Notes) */
+  .method { min-width: 0; }
+  .method :global(h2) {
+    font-family: var(--f-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: var(--h-sub);
+    line-height: 0.9;
+    border-bottom: var(--rule) solid var(--ink);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .method :global(h2:not(:first-child)) { margin-top: clamp(2.5rem, 5vw, 4rem); }
+  .method :global(ol) {
+    list-style: none;
+    padding: 0;
+    counter-reset: step;
+  }
+  .method :global(ol > li) {
+    --num: clamp(3.25rem, 8vw, 5.5rem);
+    counter-increment: step;
+    position: relative;
+    padding: 1.1rem 0 1.25rem var(--num);
+    border-bottom: 2px solid var(--ink);
+    scroll-margin-top: 1rem;
+  }
+  .method :global(ol > li > *) { max-width: 70ch; }
+  .method :global(ol > li::before) {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 1.1rem;
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 4vw, 2.4rem);
+    line-height: 1;
+    color: var(--ember-ink);
+  }
+  .method :global(ol > li:target) { background: var(--paper-2); }
+  .method :global(ol > li > p:first-child) { margin-top: 0; }
+  .method :global(ol > li > p:last-child) { margin-bottom: 0; }
+  .method :global(p) { max-width: 70ch; margin-block: 0.75rem; }
+
+  /* Notes list: a taped-up kitchen note */
+  .method :global(ul) {
+    list-style: none;
+    padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+    margin-top: 1.25rem;
+    background: #fbf6ea;
+    border: 2px solid var(--ink);
+    border-left: 10px solid var(--gold);
+    max-width: 70ch;
+  }
+  .method :global(ul > li) {
+    position: relative;
+    padding-left: 1.4rem;
+  }
+  .method :global(ul > li + li) { margin-top: 0.6rem; }
+  .method :global(ul > li::before) {
+    content: '✦';
+    position: absolute;
+    left: 0;
+    color: var(--ember-ink);
+  }
+
+  /* ---------- More ---------- */
+  .more {
+    border-top: var(--rule) solid var(--ink);
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .more__grid { display: grid; padding-inline: 0; }
+  @media (min-width: 760px) { .more__grid { grid-template-columns: 1fr auto 1fr; padding-inline: var(--gutter); } }
+  .more__link {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1.25rem var(--gutter);
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  @media (min-width: 760px) {
+    .more__link { border-bottom: 0; border-right: 2px solid var(--ink); padding: 1.5rem; }
+    .more__next { border-right: 0; text-align: right; }
+    .more__all { text-align: center; }
+  }
+  .more__link .mono { font-size: 0.75rem; }
+  .more__link .display { font-size: clamp(1.6rem, 3.5vw, 2.5rem); line-height: 0.95; }
+  .more__link:hover { background: var(--ink); color: var(--gold); }
+
+  /* ---------- Print ---------- */
+  @media print {
+    .top { padding: 0; }
+    .title { font-size: 28pt; color: #000; margin: 0 0 8pt; }
+    .top__grid { grid-template-columns: 1fr; gap: 8pt; }
+    .top__photo, .top__stamp { display: none; }
+    .intro { font-size: 11pt; max-width: none; }
+    .facts { grid-template-columns: repeat(4, auto); border-color: #000; }
+    .facts .long { grid-column: auto; }
+    .facts .long dd { font-size: 11pt; }
+    .facts dd.sub { color: #333; font-size: 8pt; }
+    .credit { color: #333; margin: 0; }
+    .facts div { border-color: #000; padding: 4pt 6pt; }
+    .facts dt, .facts .unit { color: #333; }
+    .facts dd { color: #000; font-size: 14pt; }
+    .body { border: 0; padding: 12pt 0 0; }
+    .body__grid { grid-template-columns: 2fr 3fr; gap: 18pt; }
+    .ingredients { position: static; }
+    .ticket { box-shadow: none; border: 1pt solid #000; background: none; }
+    .ticket__head { background: none; color: #000; border-bottom: 1pt solid #000; padding: 4pt 6pt; }
+    .ticket__head h2 { font-size: 16pt; }
+    .ing-group { padding: 2pt 6pt; }
+    .ingredients label { grid-template-columns: 10pt 7.5em 1fr; padding: 2pt 0; font-size: 10pt; }
+    .ing-check { width: 8pt; height: 8pt; border-width: 1pt; }
+    .method :global(h2) { font-size: 18pt; border-width: 1pt; }
+    .method :global(ol > li) { break-inside: avoid; padding: 5pt 0 5pt 28pt; border-width: 0.5pt; font-size: 10.5pt; }
+    .method :global(ol > li::before) { font-size: 13pt; color: #000; top: 5pt; }
+    .method :global(ul) { background: none; border: 1pt solid #000; border-left-width: 3pt; font-size: 10pt; padding: 6pt 8pt; }
+    .method :global(ul > li::before) { color: #000; }
+  }
+</style>
